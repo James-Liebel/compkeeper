@@ -104,6 +104,37 @@ def make_context(root: Path, adapter=None) -> core.Context:
     return core.Context(cfg, adapter or KaggleAdapter(), Store(cfg.db_path))
 
 
+# Every command that works on a competition folder: how to call core with the parsed arguments, and how to
+# print the result for people. `--json` prints the same dict instead. To add a command, add a core function,
+# a render function, a row here and a subparser in build_parser() (see ARCHITECTURE.md).
+COMMANDS = {
+    "status": (lambda ctx, a: core.status(ctx), render.status),
+    "subs": (lambda ctx, a: core.subs(ctx, a.sync, a.n), render.subs),
+    "lb snap": (lambda ctx, a: core.lb_snap(ctx, a.depth), render.lb_snap),
+    "lb history": (lambda ctx, a: core.lb_history(ctx, a.top), render.lb_history),
+    "check": (lambda ctx, a: core.check_file(ctx, a.file, True, a.allow_outside, a.refresh), render.check),
+    "submit": (
+        lambda ctx, a: core.submit(
+            ctx,
+            a.file,
+            a.message,
+            a.kernel,
+            a.version,
+            a.output_file,
+            a.by,
+            a.yes,
+            a.again,
+            from_cli=True,
+            allow_outside=a.allow_outside,
+        ),
+        render.submit,
+    ),
+    "fill": (lambda ctx, a: core.fill(ctx, a.yes, a.by), render.fill),
+    "log": (lambda ctx, a: core.log(ctx, a.n), render.log),
+    "export": (lambda ctx, a: core.export(ctx, a.format, str(Path(a.out))), render.export),
+}
+
+
 def run(args, adapter=None) -> int:
     cmd = args.cmd
     if cmd is None:
@@ -119,55 +150,19 @@ def run(args, adapter=None) -> int:
     if cmd == "init":
         return _init(args, adapter)
 
+    name = f"lb {args.action}" if cmd == "lb" else cmd
+    call, show = COMMANDS[name]
     ctx = make_context(Path(args.dir), adapter)
-    tz = ctx.cfg.display_tz
-    code = EXIT_OK
     try:
-        if cmd == "status":
-            d = core.status(ctx)
-            _out(args, cmd, d, render.status(d, tz))
-        elif cmd == "subs":
-            d = core.subs(ctx, args.sync, args.n)
-            _out(args, cmd, d, render.subs(d, tz))
-        elif cmd == "lb" and args.action == "snap":
-            d = core.lb_snap(ctx, args.depth)
-            _out(args, "lb snap", d, render.lb_snap(d, tz))
-        elif cmd == "lb":
-            d = core.lb_history(ctx, args.top)
-            _out(args, "lb history", d, render.lb_history(d, tz))
-        elif cmd == "check":
-            d = core.check_file(ctx, args.file, True, args.allow_outside, args.refresh)
-            _out(args, cmd, d, render.check(d, tz))
-            code = EXIT_OK if d["ok"] else UsageError.exit_code
-        elif cmd == "submit":
-            d = core.submit(
-                ctx,
-                args.file,
-                args.message,
-                args.kernel,
-                args.version,
-                args.output_file,
-                args.by,
-                args.yes,
-                args.again,
-                from_cli=True,
-                allow_outside=args.allow_outside,
-            )
-            _out(args, cmd, d, render.submit(d, tz))
-        elif cmd == "fill":
-            d = core.fill(ctx, args.yes, args.by)
-            _out(args, cmd, d, render.fill(d, tz))
-            if d["error"]:
-                code = d["error"]["exit"]
-        elif cmd == "log":
-            d = core.log(ctx, args.n)
-            _out(args, cmd, d, render.log(d, tz))
-        elif cmd == "export":
-            d = core.export(ctx, args.format, str(Path(args.out)))
-            _out(args, cmd, d, render.export(d, tz))
+        d = call(ctx, args)
+        _out(args, name, d, show(d, ctx.cfg.display_tz))
+        if d.get("ok") is False:  # `ck check` found problems
+            return UsageError.exit_code
+        if d.get("error"):  # `ck fill` stopped part way
+            return d["error"]["exit"]
+        return EXIT_OK
     finally:
         ctx.store.close()
-    return code
 
 
 def _init(args, adapter) -> int:
@@ -235,8 +230,20 @@ def _demo(args) -> int:
     return EXIT_OK
 
 
+def _safe_console() -> None:
+    """Team names can be any language. On a console that can't show a character (Windows cp1252, a plain
+    pipe), print a ? instead of crashing."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main(argv=None, adapter=None) -> int:
     args = None
+    _safe_console()
     try:
         args = build_parser().parse_args(argv)
         return run(args, adapter)

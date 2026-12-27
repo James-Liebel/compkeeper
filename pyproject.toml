@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "compkeeper"
-version = "0.1.0"
+version = "0.1.1"
 description = "Let your AI agent run your Kaggle competition without burning your submissions: guarded submits, leaderboard history, MCP server."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,9 +20,22 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-dependencies = ["kaggle>=2.2.6", "mcp>=1.2"]
+# Floors are the oldest versions tested in CI (the "lowest" job). Caps stop at the next major version,
+# because ck calls the kaggle package's Python API, which can change between majors.
+#   kaggle 2.2.6: first release with submission limits, quota and the leaderboard `public` flag.
+#   mcp 1.22: older 1.x releases fail to import with current pydantic. mcp is only imported by `ck mcp`.
+#   tzdata (Windows only): Windows has no time zone database, so display_tz needs it.
+dependencies = [
+  "kaggle>=2.2.6,<3",
+  "mcp>=1.22,<3",
+  "tzdata; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.8", "build>=1"]
 
 [project.urls]
 Homepage = "https://github.com/James-Liebel/compkeeper"

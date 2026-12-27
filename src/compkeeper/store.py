@@ -78,8 +78,14 @@ MIGRATIONS = [_m1, _m2]  # index + 1 == schema version. Never edit one that has 
 class Store:
     def __init__(self, path: Path):
         self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(self.path)
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.db = sqlite3.connect(self.path)
+        except (OSError, sqlite3.Error) as e:
+            raise UsageError(
+                f"ck can't write its history file {self.path} ({e}).",
+                "Run ck in a folder you can write to, or fix the folder's permissions.",
+            ) from e
         self.db.row_factory = sqlite3.Row
         self._migrate()
 

@@ -8,11 +8,12 @@ permissions:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python: ["3.11", "3.12", "3.13"]
+        python: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,7 +21,59 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -e . pytest ruff
+      - run: python -m pip install -e ".[dev]"
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q
+
+  # The oldest dependency versions pyproject.toml allows, so the floors stay true.
+  lowest:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install the lowest allowed kaggle and mcp
+        shell: bash
+        run: |
+          floors=$(python -c "import tomllib; deps = tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']; print(' '.join(d.split(',')[0].replace('>=', '==') for d in deps if '>=' in d))")
+          echo "floors: $floors"
+          python -m pip install $floors -e ".[dev]"
+          python -m pip list | grep -i -E "^(kaggle|mcp) "
+      - run: pytest -q
+
+  # Build the wheel, install it in a clean virtual environment (no source tree on the path),
+  # then walk the README quick start and an MCP stdio session as a new user would.
+  package:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build the wheel
+        run: python -m pip install build && python -m build
+      - name: Install the wheel in a clean environment and run the smoke test
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          if [ "$RUNNER_OS" = "Windows" ]; then bin="$RUNNER_TEMP/clean/Scripts"; else bin="$RUNNER_TEMP/clean/bin"; fi
+          "$bin/python" -m pip install dist/*.whl
+          "$bin/python" scripts/smoke.py "$bin/ck"
+          "$bin/python" scripts/smoke.py "$bin/python" -m compkeeper
+          "$bin/compkeeper" --version

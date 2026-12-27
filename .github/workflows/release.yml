@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install -e . pytest ruff
+      - run: python -m pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest -q
   build:
@@ -35,6 +35,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install build && python -m build
+      - name: Smoke-test the built wheel in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/clean"
+          "$RUNNER_TEMP/clean/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/clean/bin/python" scripts/smoke.py "$RUNNER_TEMP/clean/bin/ck"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist

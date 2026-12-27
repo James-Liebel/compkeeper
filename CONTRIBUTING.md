@@ -13,7 +13,7 @@ You need Python 3.11 or newer and git. You don't need a Kaggle account: the test
 ```bash
 git clone https://github.com/James-Liebel/compkeeper && cd compkeeper
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -e . pytest ruff
+pip install -e ".[dev]"
 pytest && ruff check . && ruff format --check .
 ck demo
 ```
@@ -58,8 +58,8 @@ Every command has the same four pieces. Look at `log` as a small example and cop
    It doesn't print anything. If it needs Kaggle, it calls a method on `ctx.adapter`; if the adapter doesn't have
    one yet, add it to both `KaggleAdapter` and `FakeAdapter` in `adapter.py`.
 2. **The text output** goes in `src/compkeeper/render.py`: a function that turns that dict into what a person reads.
-3. **The CLI** goes in `src/compkeeper/cli.py`: one `add("name", "help text")` in `build_parser()`, plus a branch in
-   `run()` that calls your core function and passes the result to `_out()`. `--json` then works for free.
+3. **The CLI** goes in `src/compkeeper/cli.py`: one `add("name", "help text")` in `build_parser()`, plus a row in
+   the `COMMANDS` table that names your core function and its render function. `--json` then works for free.
 4. **The agent tool**, if agents should have it, goes in `build_tools()` in `src/compkeeper/mcp_server.py`. Read-only
    tools are easy. Anything that writes to Kaggle needs an issue first.
 

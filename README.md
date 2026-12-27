@@ -6,6 +6,7 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![CI](https://github.com/James-Liebel/compkeeper/actions/workflows/ci.yml/badge.svg)](https://github.com/James-Liebel/compkeeper/actions/workflows/ci.yml)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.James--Liebel%2Fcompkeeper-6f42c1)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.James-Liebel/compkeeper)
+[![compkeeper on Glama](https://glama.ai/mcp/servers/James-Liebel/compkeeper/badges/score.svg)](https://glama.ai/mcp/servers/James-Liebel/compkeeper)
 
 **Let your AI agent run your Kaggle competition without burning your submissions.**
 
@@ -80,7 +81,7 @@ Read [SAFETY.md](SAFETY.md) for the plain-language version. In short:
   file is checked against the competition's sample submission and must be inside your project folder, only one ck can
   submit at a time, and every submit is logged in `.ck/state.db`.
 - You stay in control: `reserve = N` keeps N slots free for you; `allow_submit = false` makes ck read-only.
-- It is small and readable: about 2,200 lines of Python, standard library plus the `kaggle` and `mcp` packages (`pip install compkeeper` includes the MCP server).
+- It is small and readable: about 2,600 lines of Python, standard library plus the `kaggle` and `mcp` packages (`pip install compkeeper` includes the MCP server).
 - Releases are built by GitHub Actions and published with PyPI Trusted Publishing and build provenance.
 
 ## Use with Claude Code, Claude Desktop, Codex, Cursor or VS Code
@@ -155,13 +156,23 @@ args = ["compkeeper", "mcp", "--dir", "/path/to/my-comp"]
 
 With `pip install compkeeper` instead of uv, use `"command": "ck"` and drop `"compkeeper"` from the args. Desktop
 apps sometimes don't see your shell's PATH; if the server doesn't start, put the full path to `uvx` or `ck` in
-`command`.
+`command` (`which uvx` on macOS/Linux, `where uvx` on Windows).
+
+Always pass `--dir`. Desktop apps start the server in a folder of their own choosing, so without it ck can't find
+your `ck.toml`. If you forget, the tools still answer, with an error that says to add `--dir`. The server runs as
+you, so it uses the same Kaggle login as `ck` in your terminal; check that `ck status` works there first.
 
 Tools: `status`, `subs`, `lb_snap`, `lb_history`, `check_submission`, `fill_plan`, `submit`, `log`. The `submit` tool
 returns a plan unless the agent passes `confirm=true`; then it submits on its own, with the same guards as the CLI.
 Agents can also use [skills/compkeeper/SKILL.md](skills/compkeeper/SKILL.md), [AGENTS.md](AGENTS.md) and
 [llms.txt](llms.txt). To keep slots away from your agent, set `reserve = 2` in `ck.toml`; to stop all submitting,
 set `allow_submit = false`.
+
+## Try it on Glama
+
+compkeeper is listed on [Glama](https://glama.ai/mcp/servers/James-Liebel/compkeeper). On that page you can look at
+the tools ck gives an agent and their quality score, and try the server in your browser with the
+[MCP Inspector](https://glama.ai/mcp/inspector) before you install anything.
 
 ## Why not just the kaggle CLI?
 
@@ -184,7 +195,7 @@ submit for me: checks before anything is sent, and a record of what happened.
 ## 60-second quickstart
 
 ```bash
-pip install compkeeper
+pip install compkeeper         # or: pipx install compkeeper, or run without installing: uvx compkeeper demo
 kaggle auth login              # once; ck uses the official kaggle login
 ck demo                        # try it on invented data first (no Kaggle account used)
 
@@ -198,8 +209,23 @@ ck submit preds.csv -m "first try"          # shows a plan only
 ck submit preds.csv -m "first try" --yes    # really sends it
 ```
 
-Python 3.11 or newer. Time zones: Kaggle's daily count resets at 00:00 UTC; ck stores UTC and can show your own zone
-(`display_tz` in `ck.toml`).
+Python 3.11 to 3.14 on Windows, macOS and Linux (3.11 because the `kaggle` package needs it). `python -m compkeeper`
+works too if `ck` isn't on your PATH. Time zones: Kaggle's daily count resets at 00:00 UTC; ck stores UTC and can show
+your own zone (`display_tz` in `ck.toml`).
+
+### Logging in to Kaggle
+
+ck never handles your token. The official `kaggle` package does the login, so any setup that works for
+`kaggle competitions list` works for ck:
+
+- `kaggle auth login` (easiest; opens the browser once), or
+- an API token from [kaggle.com/settings/api](https://www.kaggle.com/settings/api), saved in `~/.kaggle/access_token`
+  or set as `KAGGLE_API_TOKEN`, or
+- an older `kaggle.json` (in `~/.kaggle/`, or the folder `KAGGLE_CONFIG_DIR` points to) or `KAGGLE_USERNAME` and
+  `KAGGLE_KEY`.
+
+If none of these is set up, ck stops with exit code 3 and a `Fix:` line listing them. If Kaggle answers 403, you
+usually haven't joined the competition or accepted its rules yet: do that on the competition page.
 
 ## Commands
 
@@ -307,9 +333,10 @@ pull request checklist.
 
 ```bash
 git clone https://github.com/James-Liebel/compkeeper && cd compkeeper
-pip install -e . pytest ruff
+pip install -e ".[dev]"
 pytest && ruff check .
 ```
 
-Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Licensed under Apache-2.0.
+[ARCHITECTURE.md](ARCHITECTURE.md) shows how the pieces fit, the rules a change must keep, and how to add a command
+or a new backend. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Licensed under Apache-2.0.
 compkeeper is an independent tool that works with Kaggle; it is not made or endorsed by Kaggle.

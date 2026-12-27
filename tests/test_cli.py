@@ -120,3 +120,39 @@ def test_cli_refuses_version_zero_and_bad_notebook_names(proj, capsys):
     assert proj[1].sent == []
     assert run(proj, capsys, "submit", "-k", "alice/nb", "-v", "1", "-m", "m", "--yes")[0] == 0
     assert proj[1].sent[0]["version"] == 1
+
+
+def test_non_ascii_team_names_do_not_crash_an_old_style_console(proj, monkeypatch):
+    import io
+    import sys
+
+    from compkeeper.cli import _safe_console
+
+    raw = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(raw, encoding="cp1252"))
+    _safe_console()
+    print("Équipe 東京 🚀")
+    sys.stdout.flush()
+    assert raw.getvalue().startswith("Équipe ".encode("cp1252"))
+
+
+def test_config_and_queue_files_saved_with_a_bom_still_work(proj, capsys):
+    root, fake = proj
+    bom = "\ufeff"
+    (root / "ck.toml").write_text(bom + 'competition = "example-comp"\n', encoding="utf-8")
+    (root / "fill_queue.txt").write_text(bom + "p.csv | first\n", encoding="utf-8")
+    code, out, _ = run(proj, capsys, "fill", "--yes")
+    assert code == 0 and len(fake.sent) == 1
+
+
+def test_read_only_folder_gives_a_clear_error(proj, capsys, monkeypatch):
+    import sqlite3
+
+    from compkeeper import store
+
+    def refuse(*a, **k):
+        raise sqlite3.OperationalError("unable to open database file")
+
+    monkeypatch.setattr(store.sqlite3, "connect", refuse)
+    code, _, err = run(proj, capsys, "status")
+    assert code == 2 and "can't write" in err.lower() and "Traceback" not in err

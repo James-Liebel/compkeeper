@@ -34,7 +34,7 @@ no telemetry and makes no network calls except through that package.
 | Clear refusals | Not joined, competition closed, or no allowance each get their own message and fix. | `test_not_joined_closed_and_zero_allowance_get_clear_messages`, `test_message_is_required_and_code_needs_version` |
 | Everything logged | Who (`--by` or the agent name), what, when, and the result, including unclear outcomes. See it with `ck log`. | `test_log_shows_who_what_result`, `test_log_shows_unclear_outcomes_clearly_labelled` |
 | Notebook re-runs | The same notebook version is the same submission unless you ask (`--again` / `again=true` / a `daily` line). All other guards still apply. | `test_notebook_rerun_needs_again`, `test_mcp_submit_again_reruns_a_notebook_but_other_guards_still_apply` |
-| Clean MCP stream | Anything the `kaggle` package prints goes to stderr, so it can't corrupt the MCP messages on stdout. | `test_adapter_calls_never_write_to_stdout` |
+| Clean MCP stream | Anything the `kaggle` package prints goes to stderr, so it can't corrupt the MCP messages or `--json` output on stdout. kaggle also gets a stand-in stdin, so its `exit()` without a login can't close the MCP stream. A real stdio session is tested end to end. | `test_adapter_calls_never_write_to_stdout`, `test_no_login_gives_one_clear_message_and_nothing_on_stdout`, `test_kaggle_exit_without_login_does_not_close_stdin`, `test_quick_start_and_mcp_stdio_session_work_for_a_new_user` |
 | No secrets, one network door | Only `adapter.py` imports `kaggle` or touches the network. While every command runs, any attempt to open a Kaggle credentials file fails the test. | `test_only_the_adapter_imports_kaggle`, `test_ck_never_reads_credentials_while_running_every_command`, `test_ck_reads_only_its_own_environment_variable`, `test_no_network_libraries_outside_the_adapter` |
 
 Writes are never retried automatically, because a retry could double-submit. Reads are retried a few times with
@@ -59,5 +59,5 @@ yourself with `reserve = 2`.
   laptop. Each release has build provenance attestations: on PyPI, open the file list and look for the provenance
   badge, or run `gh attestation verify <file> --repo James-Liebel/compkeeper`.
 - Compare the version with the tag and [CHANGELOG.md](CHANGELOG.md).
-- The code is small (about 2,200 lines): read `adapter.py` (the only network door) and `core.py` (the guards).
+- The code is small (about 2,600 lines): read `adapter.py` (the only network door) and `core.py` (the guards).
 - Found a problem? See [SECURITY.md](SECURITY.md).

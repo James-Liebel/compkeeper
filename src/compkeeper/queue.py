@@ -102,7 +102,7 @@ def load_queue(path: Path) -> list[Entry]:
             "Create it (one 'file.csv | message' per line) or set fill_queue in ck.toml.",
         )
     entries: list[Entry] = []
-    for n, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for n, raw in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
         line = raw.strip()
         if line and not line.startswith("#"):
             entries.append(parse_line(line, n))

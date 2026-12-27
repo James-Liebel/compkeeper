@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import contextlib
 import csv
+import io
+import re
 import sys
 import tempfile
 import time
@@ -23,7 +25,33 @@ from typing import Protocol
 from .errors import ApiError, AuthError, UsageError
 from .timeutil import as_utc, utc_day, utcnow
 
-MIN_KAGGLE_VERSION = "2.2.6"
+MIN_KAGGLE_VERSION = "2.2.6"  # first release with submission limits, quota and the leaderboard `public` flag
+ISSUES = "https://github.com/James-Liebel/compkeeper/issues"
+LOGIN_FIX = (
+    "Run: kaggle auth login. Or make an API token at https://www.kaggle.com/settings/api and save it to "
+    "~/.kaggle/access_token, or set KAGGLE_API_TOKEN. Older kaggle.json files and KAGGLE_USERNAME + KAGGLE_KEY "
+    "also work. ck never reads these itself: the official kaggle package does the login."
+)
+_KAGGLE_LOGIN_HELP = "Authentication required to call the Kaggle API."  # first line of kaggle's generic help
+
+
+def _version_tuple(text: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in re.findall(r"\d+", text)[:3])
+
+
+def _check_kaggle_version(version_of=None) -> None:
+    """A clear message instead of a confusing crash when an older kaggle package is installed."""
+    from importlib import metadata
+
+    try:
+        have = (version_of or metadata.version)("kaggle")
+    except metadata.PackageNotFoundError:
+        return  # the import below reports it
+    if _version_tuple(have) < _version_tuple(MIN_KAGGLE_VERSION):
+        raise UsageError(
+            f"compkeeper needs the kaggle package {MIN_KAGGLE_VERSION} or newer; you have {have}.",
+            f'Run: pip install -U "kaggle>={MIN_KAGGLE_VERSION},<3"',
+        )
 
 
 @dataclass
@@ -123,6 +151,20 @@ def rank_rows(rows: list[tuple[str, float | None]]) -> list[LbRow]:
     return out
 
 
+@contextlib.contextmanager
+def _kaggle_streams(out):
+    """Run kaggle code with stand-in streams. kaggle prints to stdout, and without a login it calls exit(),
+    which also closes sys.stdin. In `ck mcp` both streams carry the protocol, and `--json` owns stdout.
+    A stand-in stdin also means a kaggle prompt can never wait for an answer."""
+    saved = sys.stdin
+    sys.stdin = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            yield
+    finally:
+        sys.stdin = saved
+
+
 class KaggleAdapter:
     """Real adapter. Imports `kaggle` lazily so the rest works without it."""
 
@@ -135,24 +177,30 @@ class KaggleAdapter:
     # -- plumbing ---------------------------------------------------------
     def _client(self):
         if self._api is None:
+            _check_kaggle_version()
             try:
-                from kaggle.api.kaggle_api_extended import KaggleApi
+                with _kaggle_streams(io.StringIO()):  # importing kaggle logs in, and may print and exit()
+                    from kaggle.api.kaggle_api_extended import KaggleApi
             except ImportError as e:
                 raise UsageError(
                     "The official 'kaggle' package is not installed.",
-                    f'Run: pip install "kaggle>={MIN_KAGGLE_VERSION}"',
+                    f'Run: pip install "kaggle>={MIN_KAGGLE_VERSION},<3"',
                 ) from e
             api = KaggleApi()
+            said = io.StringIO()
             try:
-                with contextlib.redirect_stdout(sys.stderr):  # kaggle prints; keep stdout clean (MCP)
+                with _kaggle_streams(said):
                     api.authenticate()
-            except BaseException as e:  # kaggle may call sys.exit when it has no credentials
+            except BaseException as e:  # kaggle calls sys.exit when it has no credentials
                 if isinstance(e, KeyboardInterrupt):
                     raise
+                detail = said.getvalue().split(_KAGGLE_LOGIN_HELP)[0].strip()  # keep specific errors, drop its help
                 raise AuthError(
-                    "Kaggle credentials were not found or were rejected.",
-                    "Run: kaggle auth login (or set KAGGLE_API_TOKEN), then try again.",
+                    "No Kaggle login found, or Kaggle rejected it." + (f" Kaggle said: {detail}" if detail else ""),
+                    LOGIN_FIX,
                 ) from e
+            if said.getvalue().strip():
+                print(said.getvalue().strip(), file=sys.stderr)  # warnings, e.g. about file permissions
             self._api = api
         return self._api
 
@@ -164,10 +212,16 @@ class KaggleAdapter:
             if wait > 0:
                 time.sleep(wait)
             try:
-                with contextlib.redirect_stdout(sys.stderr):  # kaggle prints; keep stdout clean (MCP)
+                with _kaggle_streams(sys.stderr):  # kaggle's messages go to stderr
                     return func(*args, **kwargs)
             except (KeyboardInterrupt, SystemExit):
                 raise
+            except (TypeError, AttributeError) as e:  # kaggle's API does not match what we call: never retry
+                raise ApiError(
+                    f"The kaggle package failed inside compkeeper: {str(e)[:200]}",
+                    f'Update both: pip install -U compkeeper "kaggle>={MIN_KAGGLE_VERSION},<3". '
+                    f"If it still happens, please report it at {ISSUES}",
+                ) from e
             except Exception as e:
                 self._last_call = time.monotonic()
                 status = _http_status(e)
@@ -334,10 +388,14 @@ def _http_status(e: Exception) -> int | None:
 def _translate(e: Exception, status: int | None):
     """Turn a failure into a CkError. `definite` = Kaggle surely did not process it (4xx or a local error)."""
     definite = status is not None and 400 <= status < 500  # a ValueError may be a cut-short reply: not definite
-    if status in (401, 403):
+    if status == 401:
+        return AuthError("Kaggle did not accept your login (HTTP 401).", LOGIN_FIX)
+    if status == 403:
         return AuthError(
-            "Kaggle refused the request (not logged in, or you have not joined this competition).",
-            "Run: kaggle auth login. Then accept the rules on the competition page.",
+            "Kaggle refused the request (HTTP 403). Most often you have not joined this competition or accepted "
+            "its rules yet.",
+            "Open the competition page on kaggle.com, click 'Join Competition' and accept the rules, then try again. "
+            "If you already joined, log in again: kaggle auth login.",
         )
     if status == 404:
         return ApiError(

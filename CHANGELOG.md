@@ -5,9 +5,26 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 ## Unreleased
 
 - Docs: a short page on the Kaggle daily submission limit (`docs/kaggle-daily-submission-limit.md`).
-- README: badges, a three-line start, real `ck demo` output, MCP setup for Claude Code, Claude Desktop, Cursor,
-  VS Code and Codex, a comparison with the kaggle CLI, and a "What's coming" section.
-- CONTRIBUTING: a guide for your first pull request.
+
+## 0.1.1 (2026-12-28)
+
+Fixes for problems a new user could hit on the first run.
+
+- No Kaggle login: one clear `Fix:` line that lists every login method, and nothing extra on stdout (it used to
+  break `--json`). 401 and 403 now give different messages. An old or mismatched kaggle package is reported as
+  that instead of being retried as a network error.
+- MCP: the server no longer stops answering on mcp 1.x after a Kaggle call without a login. A missing `ck.toml`
+  returns ck's normal JSON error with a `--dir` fix instead of a bare tool error. `server.json` asks clients for
+  `--dir`.
+- Windows: team names a console can't show no longer crash it, `ck.toml` and the queue file saved with a BOM
+  (Notepad) load fine, and a read-only folder gives a clear error. `tzdata` is now declared on Windows.
+- Dependencies: `kaggle>=2.2.6,<3` and `mcp>=1.22,<3`, both tested at the lowest and newest versions. Python
+  3.11 to 3.14. New `dev` extra (`pip install -e ".[dev]"`).
+- Every MCP tool and parameter has a full description, and a test fails if one is missing.
+- CI installs the built wheel in a clean environment on Windows, macOS and Linux and runs the quick start plus a
+  real MCP session. Releases run the same check before publishing.
+- Docs: ARCHITECTURE.md, every Kaggle login method in the README, a Glama listing section, CONTRIBUTING,
+  CODE_OF_CONDUCT and a PR template.
 
 ## 0.1.0 (2026-12-27)
 

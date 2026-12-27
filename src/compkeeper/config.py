@@ -77,7 +77,7 @@ def load(start: Path) -> Config:
     if root is None:
         raise UsageError("No ck.toml found in this folder or above it.", "Run: ck init <competition-name>")
     try:
-        data = tomllib.loads((root / CONFIG_NAME).read_text(encoding="utf-8"))
+        data = tomllib.loads((root / CONFIG_NAME).read_text(encoding="utf-8-sig"))  # -sig: Notepad may add a BOM
     except tomllib.TOMLDecodeError as e:
         raise UsageError(
             f"ck.toml is not valid TOML: {e}",
