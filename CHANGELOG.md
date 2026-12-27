@@ -4,6 +4,7 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+- Docs: a short page on the Kaggle daily submission limit (`docs/kaggle-daily-submission-limit.md`).
 - README: badges, a three-line start, real `ck demo` output, MCP setup for Claude Code, Claude Desktop, Cursor,
   VS Code and Codex, a comparison with the kaggle CLI, and a "What's coming" section.
 - CONTRIBUTING: a guide for your first pull request.
