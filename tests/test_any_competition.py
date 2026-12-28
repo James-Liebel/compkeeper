@@ -145,6 +145,26 @@ def test_empty_leaderboard_is_not_an_error(tmp_path, env):
     assert "nobody has a score yet" in core.lb_snap(env.ctx)["note"]
 
 
+def test_lower_is_better_without_a_leaderboard(tmp_path):
+    ctx, fake = fixture_env(tmp_path, "example-lower-comp")
+
+    prof = core.profile(ctx)["profile"]
+    assert prof["kind"] == "no_leaderboard" and prof["direction"] == "lower"
+    assert prof["picks"] == 0 and prof["source"]["direction"] == "page"
+
+    status = core.status(ctx)
+    assert status["phase"] == "open" and status["last_lb_snapshot_utc"] is None
+    assert "Submissions today: 0 of 5 used" in render.status(status, "UTC")
+
+    snap = core.lb_snap(ctx)
+    assert snap["rows_saved"] == 0 and "no leaderboard" in snap["note"]
+    history = core.lb_history(ctx)
+    assert history["direction"] == "lower" and history["snapshots"] == []
+    assert "lower is better" in history["gap_note"]
+    assert "No snapshots yet" in render.lb_history(history, "UTC")
+    assert fake.lb == []  # all answers come from FakeAdapter; the test never touches the network
+
+
 def test_host_benchmark_rows_are_not_ranked_as_teams(env):
     env.fake.seed_submission(env.clock["t"], "x")  # team name "You"
     env.fake.lb = [("reference.csv", 0.95), ("Ace", 0.80), ("You", 0.70), ("sample_submission.csv", 0.10)]

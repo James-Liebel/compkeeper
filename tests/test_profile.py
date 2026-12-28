@@ -25,8 +25,8 @@ def fixture_ctx(tmp_path, slug, overrides=None):
     return core.Context(cfg, fake, Store(cfg.db_path), now=fake.now), fake
 
 
-def test_there_are_ten_fixtures_from_public_metadata():
-    assert len(SLUGS) == 10
+def test_there_are_eleven_fixtures_with_only_invented_teams():
+    assert len(SLUGS) == 11  # 10 real competitions' public metadata + 1 invented lower-is-better, no-board mix
     for slug in SLUGS:
         d = json.loads((FIXTURES / f"{slug}.json").read_text(encoding="utf-8"))
         assert "nobody's real submissions" in d["about"]

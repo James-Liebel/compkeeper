@@ -1,0 +1,43 @@
+{
+ "slug": "example-lower-comp",
+ "about": "Invented competition metadata for a lower-is-better competition with no public leaderboard. The slug, file names, page text and any teams or submissions are made up for the test suite; they are nobody's real submissions.",
+ "competition": {
+  "title": "Example Lower Score Challenge",
+  "deadline": "2027-02-01T23:59:00Z",
+  "merger_deadline": "2027-01-25T23:59:00Z",
+  "entry_deadline": "2027-01-25T23:59:59Z",
+  "max_daily": 5,
+  "team_size": 4,
+  "metric": "",
+  "code_only": false,
+  "submissions_disabled": false,
+  "tags": [
+   "tabular"
+  ]
+ },
+ "files": [
+  "example-lower-comp/train.csv",
+  "example-lower-comp/test.csv"
+ ],
+ "pages": {
+  "rules": "You may submit a maximum of five (5) Submissions per day.",
+  "Evaluation": "Submissions are judged on mean absolute error. Lower is better. There is no public leaderboard; the host reviews submissions after the deadline."
+ },
+ "leaderboard": [],
+ "now": "2026-12-27T12:00:00Z",
+ "limits": {
+  "used_today": 0,
+  "remaining_now": 5
+ },
+ "submissions": [],
+ "expect": {
+  "kind": "no_leaderboard",
+  "direction": "lower",
+  "picks": 0,
+  "sample": null,
+  "source": {
+   "kind": "api",
+   "direction": "page"
+  }
+ }
+}
