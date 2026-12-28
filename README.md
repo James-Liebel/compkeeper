@@ -540,11 +540,12 @@ erase it. All times are stored in UTC.
 ## What's coming
 
 compkeeper is new (0.1.0 came out on 2026-12-27; 0.2.0 added `ck profile`, `ck watch`, `ck recap`, `ck picks` and
-the notebook check; 0.3.0 added notebook runs, quota, the monitor, `ck service` and `ck doctor`) and I'm still adding
+the notebook check; 0.3.0 added notebook runs, quota, the monitor, `ck service` and `ck doctor`; 0.4.0 renamed the MCP tools and made
+the practice folder easier to try) and I'm still adding
 to it. Next on the list:
 
 - more pages for common Kaggle questions ([#8](https://github.com/James-Liebel/compkeeper/issues/8)); the first ones
-  are in [docs/errors](docs/errors/README.md). A recording of `ck demo` ([#9](https://github.com/James-Liebel/compkeeper/issues/9))
+  are in [docs/errors](docs/errors/README.md)
 - several competitions in one project
 - writing to simulation competitions (ck reads their ratings today, but sending agents is not tested yet) See [ROADMAP.md](ROADMAP.md) for what's
 planned and what isn't. If you want something else, [open an issue](https://github.com/James-Liebel/compkeeper/issues/new/choose)

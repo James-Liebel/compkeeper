@@ -2,20 +2,10 @@
 
 All notable changes. Versions follow SemVer. Store changes always ship a migration.
 
-## Unreleased
+## 0.4.0 (2026-12-28)
 
-- `ck init --demo` now also writes `preds_example.csv`, a file that matches the practice competition's sample, so
-  `ck check` and the `ck submit` plan can be tried right away. On Windows it no longer crashes when nothing is typed
-  at the AGENTS.md question (an agent's shell, or input from NUL); it answers no. The demo banner on a submit plan
-  no longer says something "went" anywhere.
-- The skill's README has example prompts, a no-account way to try it, what it runs, sends and stores, and
-  troubleshooting. The skill description is a plain one-line string, since some directory importers showed the
-  folded YAML form wrongly.
-- The skill-only plugin (`compkeeper-skill`) no longer mentions `ck mcp` or the MCP tools: it declares no server,
-  and the Claude directory refuses plugin text that points at an undeclared one. The full plugin and the
-  skills.sh copy keep the MCP section. The skill now asks the person to install `ck` instead of offering to.
-- The licence files said "Copyright 2018 Kaggle Inc" in the appendix, copied by mistake from the template. They
-  now say "Copyright 2026 James Liebel". compkeeper is independent and not made by Kaggle (see NOTICE).
+Check this if an agent prompt names ck's MCP tools: they have new names (first item).
+
 - MCP tool names changed; set `CK_MCP_LEGACY_NAMES=1` for the old ones. Every tool is now snake_case verb_noun
   with no short forms: `status` is `get_submission_budget`, `subs` is `list_submissions`, `lb_snap` is
   `save_leaderboard_snapshot`, `watch` is `fetch_submission_results`, `monitor` is `get_monitor_state`, `submit` is
@@ -23,9 +13,25 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
   instead of its neighbours, and `submit_predictions` is marked destructive for MCP clients because a sent
   submission uses a daily slot. The guards are the same.
 - `ck log` can now filter the audit trail: `--by NAME` keeps only rows sent by that name, and `--since YYYY-MM-DD`
-  keeps only rows from that UTC date on. Both work with `--json` and say when nothing matches.
+  keeps only rows from that UTC date on. Both work with `--json` and say when nothing matches. (#31, thanks
+  @SaltGardenia)
 - With `reserve` equal to the daily limit, `ck status` and the blocked `ck submit` plan now say plainly that the
-  reserve covers every slot and to lower it, instead of telling you to wait for a reset that won't help.
+  reserve covers every slot and to lower it, instead of telling you to wait for a reset that won't help. (#29,
+  thanks @SaltGardenia)
+- `ck init --demo` now also writes `preds_example.csv`, a file that matches the practice competition's sample, so
+  `ck check` and the `ck submit` plan can be tried right away. On Windows it no longer crashes when nothing is typed
+  at the AGENTS.md question (an agent's shell, or input from NUL); it answers no. The demo banner on a submit plan
+  no longer says something "went" anywhere.
+- The licence files said "Copyright 2018 Kaggle Inc" in the appendix, copied by mistake from the template. They
+  now say "Copyright 2026 James Liebel". compkeeper is independent and not made by Kaggle (see NOTICE).
+- Docs: the README opens with a short recording of `ck demo` (made by `scripts/demo_gif.py` from the real output),
+  and `docs/lower-is-better.md` shows a `ck.toml` for a lower-is-better metric (#32, thanks @SaltGardenia).
+- Plugins: the skill-only plugin (`compkeeper-skill`) no longer mentions `ck mcp` or the MCP tools, since it
+  declares no server; the full plugin and the skills.sh copy keep them. The skill asks the person to install `ck`
+  instead of offering to, its description is a plain one-line string, and its README has example prompts, a
+  no-account way to try it, what it runs, sends and stores, and troubleshooting.
+- Tests: the daily UTC reset is covered across display time zones (#28, thanks @YousufJumani), and a flaky clock
+  comparison in the MCP quota test is fixed.
 
 ## 0.3.0 (2026-12-28)
 
