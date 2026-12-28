@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow SemVer. Store changes always ship a migration.
 
+## Unreleased
+
+- `ck kernels` masks Bearer authorization headers, reports secrets assigned across line breaks, and scans fetched
+  CSV text outputs within the existing size limit. The secret-alert help page lists the scanned file extensions.
+
 ## 0.4.0 (2026-12-28)
 
 Check this if an agent prompt names ck's MCP tools: they have new names (first item).

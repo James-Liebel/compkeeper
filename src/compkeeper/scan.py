@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import json
 import re
+from bisect import bisect_right
+from heapq import merge
 
 # Tokens and keys people print by accident. Order matters: the more specific pattern first. A pattern with a group
 # masks only the group (the value), so the variable's name stays readable.
@@ -20,6 +22,7 @@ SECRETS = [
         "env_secret",
         re.compile(r"(?i)\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)['\"]?\s*[=:]\s*['\"]?([A-Za-z0-9_\-./+]{16,})"),
     ),
+    ("bearer", re.compile(r"(?i)\bauthorization['\"]?\s*:\s*['\"]?bearer[ \t]+([A-Za-z0-9._~+/=-]+)")),
     ("kaggle_token", re.compile(r"KGAT_[A-Za-z0-9]{16,}")),
     ("kaggle_key", re.compile(r'(?<="key": ")[0-9a-f]{32}(?=")|(?<="key":")[0-9a-f]{32}(?=")')),
     ("huggingface", re.compile(r"\bhf_[A-Za-z0-9]{30,}")),
@@ -45,6 +48,8 @@ ERRORS = [
 
 def mask(secret: str) -> str:
     """hf_abcdef...xyz -> hf_ab...yz: enough to recognise it, not enough to use it."""
+    if len(secret) <= 2:
+        return "..."
     if len(secret) <= 10:
         return secret[:2] + "..."
     return secret[:5] + "..." + secret[-2:]
@@ -104,10 +109,10 @@ def decode_log(raw: str) -> tuple[str, float | None]:
 
 def find_errors(text: str, limit: int = 5) -> list[dict]:
     out = []
-    for n, line in enumerate(text.splitlines(), 1):
+    for n, line in enumerate(redact(text).splitlines(), 1):
         for kind, pattern in ERRORS:
             if pattern.search(line):
-                out.append({"line": n, "kind": kind, "text": redact(line.strip())[:200]})
+                out.append({"line": n, "kind": kind, "text": line.strip()[:200]})
                 break
         if len(out) >= limit:
             break
@@ -115,24 +120,40 @@ def find_errors(text: str, limit: int = 5) -> list[dict]:
 
 
 def find_secrets(text: str, limit: int = 10) -> list[dict]:
+    if limit <= 0:
+        return []
+    # Match complete text, just like redact(), so a value on the next line is not missed.
+    starts = [0]
+    for line in text.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+
+    def matches(priority: int, kind: str, pattern: re.Pattern):
+        for m in pattern.finditer(text):
+            span = m.span(1) if m.re.groups else m.span()
+            yield (bisect_right(starts, span[0]), priority, span, kind, mask(_value(m)))
+
+    # Merge in line order, keeping the existing pattern priority within a line and
+    # stopping at the report limit instead of storing every match in a large log.
+    streams = (matches(i, kind, pattern) for i, (kind, pattern) in enumerate(SECRETS))
     out = []
-    for n, line in enumerate(text.splitlines(), 1):
-        taken: list[tuple[int, int]] = []  # value spans already reported on this line
-        for kind, pattern in SECRETS:
-            for m in pattern.finditer(line):
-                span = m.span(1) if m.re.groups else m.span()
-                if any(span[0] < b and a < span[1] for a, b in taken):
-                    continue
-                taken.append(span)
-                out.append({"line": n, "kind": kind, "masked": mask(_value(m))})
+    last_line = 0
+    taken: list[tuple[int, int]] = []
+    for n, _, span, kind, masked in merge(*streams):
+        if n != last_line:
+            taken.clear()
+            last_line = n
+        if any(span[0] < b and a < span[1] for a, b in taken):
+            continue
+        taken.append(span)
+        out.append({"line": n, "kind": kind, "masked": masked})
         if len(out) >= limit:
             break
-    return out[:limit]
+    return out
 
 
 def tail(text: str, n: int = 20) -> list[str]:
-    lines = [ln for ln in text.splitlines() if ln.strip()]
-    return [redact(ln)[:300] for ln in lines[-n:]]
+    lines = [ln for ln in redact(text).splitlines() if ln.strip()]
+    return [ln[:300] for ln in lines[-n:]]
 
 
 def scan(raw_log: str) -> dict:

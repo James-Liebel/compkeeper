@@ -186,6 +186,55 @@ def test_env_style_keys_are_masked_and_raise_a_secret_alert(env):
     assert hexkey not in saved
 
 
+def test_bearer_headers_are_masked_and_reported():
+    token = "example.header-Token_123456789"
+    text = f"authorization: Bearer {token}"
+    result = scan.scan(text)
+    assert result["text"] == f"authorization: Bearer {scan.mask(token)}"
+    assert result["secrets"] == [{"line": 1, "kind": "bearer", "masked": scan.mask(token)}]
+    assert token not in json.dumps(result)
+    assert scan.redact("Authorization: Bearer X") == "Authorization: Bearer ..."
+    assert scan.redact("Authorization: Basic example") == "Authorization: Basic example"
+    assert len(scan.find_secrets(f"Authorization: Bearer {HF}")) == 1
+    mixed = f"{HF}\nKAGGLE_KEY=\n{token}"
+    assert scan.find_secrets(mixed, limit=1) == [{"line": 1, "kind": "huggingface", "masked": scan.mask(HF)}]
+    assert scan.find_secrets(mixed, limit=0) == []
+    assert token not in json.dumps(scan.find_errors(f"ValueError: {text}"))
+
+
+def test_multiline_key_is_reported_and_masked_in_saved_outputs(env):
+    key = "0123456789abcdef0123456789abcdef"
+    text = '{\n  "KAGGLE_KEY":\n    "' + key + '"\n}'
+    result = scan.scan(text)
+    assert result["secrets"] == [{"line": 3, "kind": "env_secret", "masked": scan.mask(key)}]
+    assert key not in json.dumps(result)  # includes the separate tail used in alerts
+    run = env.fake.add_run("alice/train", 1, "complete", log=log("ok"))
+    run.files = {"settings.json": text.encode()}
+    out = kernels.fetch(env.ctx, "alice/train/v1")
+    saved = env.root / ".ck/kernels/alice__train/v1/settings.json"
+    assert key not in saved.read_text(encoding="utf-8")
+    alert = next(a for a in out["alerts"] if a["type"] == "kernel.secret")
+    assert "settings.json" in alert["text"]
+    assert key not in json.dumps(out)
+
+
+def test_csv_text_outputs_are_also_scanned(env):
+    token = "example.header-Token_123456789"
+    run = env.fake.add_run("alice/train", 1, "complete", log=log("ok"))
+    run.files = {
+        "preds.csv": f'id,note\n1,"Authorization: Bearer {token}"\n'.encode(),
+        "clean.csv": b"id,label\n1,0\n",
+    }
+    out = kernels.fetch(env.ctx, "alice/train/v1")
+    folder = env.root / ".ck/kernels/alice__train/v1"
+    assert token not in (folder / "preds.csv").read_text(encoding="utf-8")
+    assert (folder / "clean.csv").read_bytes() == b"id,label\n1,0\n"
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["secrets"] == [{"line": 2, "kind": "bearer", "masked": scan.mask(token), "file": "preds.csv"}]
+    assert any(a["type"] == "kernel.secret" for a in out["alerts"])
+    assert token not in json.dumps(out)
+
+
 def test_output_names_that_would_leave_the_run_folder_are_skipped(env):
     """Review B3: on Windows, D:/x.csv or C:x passed the POSIX-only check and joinpath reset the drive."""
     bad = [

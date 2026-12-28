@@ -231,7 +231,7 @@ def _inside(base: Path, target: Path) -> bool:
         return False
 
 
-TEXT_OUTPUTS = (".log", ".txt", ".json", ".md", ".yaml", ".yml", ".cfg", ".ini", ".env", ".out", ".err")
+TEXT_OUTPUTS = (".log", ".txt", ".json", ".csv", ".md", ".yaml", ".yml", ".cfg", ".ini", ".env", ".out", ".err")
 TEXT_SCAN_MAX = 5 * 1024 * 1024
 
 
