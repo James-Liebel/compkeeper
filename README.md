@@ -520,6 +520,9 @@ reserve_gpu_h = 0        # GPU hours to keep for yourself (the stricter of ck.to
 # file_types = [".csv", ".zip"]
 ```
 
+[docs/lower-is-better.md](docs/lower-is-better.md) walks through the `direction` override on a cost metric such as
+log loss, RMSE or MAE, where the smallest score wins.
+
 Settings that are about you, not one competition, go in user.toml in your config folder (`%APPDATA%\compkeeper` on
 Windows, `~/Library/Application Support/compkeeper` on macOS, `~/.config/compkeeper` on Linux): notifications, quiet
 hours, quota reserves, what `ck kernels` fetches, and account limits ck can't read from Kaggle (sessions at once,
