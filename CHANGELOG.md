@@ -19,6 +19,8 @@ Fixes from a first-time user walkthrough.
   for Windows PCs that block `ck.exe` (also as an MCP config), and the duplicate sections are gone.
 - The MCP Registry entry has a title and a description that start with "Kaggle", and PyPI has more keywords, so
   searching for "kaggle" finds ck.
+- With `reserve` equal to the daily limit, `ck status` and the blocked `ck submit` plan now say plainly that the
+  reserve covers every slot and to lower it, instead of only reporting "0 slots".
 
 ## 0.2.0 (2026-12-28)
 

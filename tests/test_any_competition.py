@@ -137,6 +137,20 @@ def test_lifetime_cap_gets_its_own_message(env):
 
 
 # -- leaderboard: empty boards, benchmark rows, direction ---------------------------------------------------
+def test_reserve_covering_the_whole_limit_is_explained(tmp_path):
+    ctx, fake = fixture_env(tmp_path, "example-one-sub")
+    ctx.cfg.reserve = 1  # the daily limit is 1, so the reserve leaves nothing usable
+    fake.sample_value = Sample(["id", "label"], 2)
+    write(tmp_path, "p.csv", "id,label\n1,0\n2,1\n")
+
+    plan = core.submit(ctx, "p.csv", "m")
+    assert plan["result"] == "dry_run"
+    assert "Daily limit is 1 and reserve is 1" in plan["blocked"]["message"]
+    assert "Lower 'reserve'" in plan["blocked"]["fix"]
+    assert "Reserve 1 covers the whole daily limit (1)" in render.status(core.status(ctx), "UTC")
+    assert fake.sent == []
+
+
 def test_empty_leaderboard_is_not_an_error(tmp_path, env):
     ctx, _ = fixture_env(tmp_path / "nfl", "nfl-big-data-bowl-2027")
     out = core.lb_snap(ctx)

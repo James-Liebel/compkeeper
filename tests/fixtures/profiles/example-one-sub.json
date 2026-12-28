@@ -1,0 +1,49 @@
+{
+ "slug": "example-one-sub",
+ "about": "Invented competition metadata for a daily limit of one submission. The slug, files, leaderboard teams and limits are made up for the test suite; they are nobody's real submissions.",
+ "competition": {
+  "title": "Example One Submission Challenge",
+  "deadline": "2027-03-01T23:59:00Z",
+  "merger_deadline": "2027-02-22T23:59:00Z",
+  "entry_deadline": "2027-02-22T23:59:59Z",
+  "max_daily": 1,
+  "team_size": 3,
+  "metric": "Categorization Accuracy",
+  "code_only": false,
+  "submissions_disabled": false,
+  "tags": [
+   "tabular",
+   "binary classification"
+  ]
+ },
+ "files": [
+  "sample_submission.csv",
+  "train.csv",
+  "test.csv"
+ ],
+ "pages": {
+  "rules": "You may submit a maximum of one (1) Submission per day."
+ },
+ "leaderboard": [
+  [
+   "team_01",
+   0.95
+  ],
+  [
+   "team_02",
+   0.9
+  ]
+ ],
+ "now": "2026-12-27T12:00:00Z",
+ "limits": {
+  "used_today": 0,
+  "remaining_now": 1
+ },
+ "submissions": [],
+ "expect": {
+  "kind": "file",
+  "direction": "higher",
+  "picks": 2,
+  "sample": "sample_submission.csv"
+ }
+}

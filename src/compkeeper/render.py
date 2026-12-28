@@ -26,6 +26,11 @@ def status(d: dict, tz: str) -> str:
         f"in {human_delta(d['seconds_to_reset'])}",
         f"Scores still pending: {d['pending_scores']}",
     ]
+    if d["slots_usable_now"] == 0 and d["reserve"] >= d["daily_limit"]:
+        lines.append(
+            f"Reserve {d['reserve']} covers the whole daily limit ({d['daily_limit']}), "
+            "so ck won't send. Lower reserve in ck.toml to use a slot."
+        )
     q = d["quota"]
     if q:
         lines.append(
