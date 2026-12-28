@@ -157,7 +157,11 @@ def log(d: dict, tz: str) -> str:
         filters = d.get("filters")
         if filters:
             shown = " ".join(f"--{k} {v}" for k, v in filters.items() if v is not None)
-            return f"No submissions match {shown}. Try without the filter, or widen --since."
+            if filters.get("since") and filters.get("by"):
+                return f"No submissions match {shown}. Try without one of the filters, or widen --since."
+            if filters.get("since"):
+                return f"No submissions match {shown}. Try an earlier date."
+            return f"No submissions match {shown}. Try another name, or drop --by."
         return "No submissions recorded by ck yet."
     lines = [f"{'time (' + tz + ')':<22}{'result':<9}{'by':<12}what"]
     for e in d["events"]:

@@ -94,6 +94,10 @@ def test_ck_log_filters_by_name_and_since(proj, capsys):
     assert code == 0 and "No submissions match --by someone-else" in out
     code, out, _ = run(proj, capsys, "log", "--since", "2099-01-01", "--json")
     assert code == 0 and json.loads(out)["events"] == []
+    code, out, _ = run(proj, capsys, "log", "--since", "2099-01-01")
+    assert code == 0 and "Try an earlier date." in out
+    code, out, _ = run(proj, capsys, "log", "--by", "agent-x", "--since", "2099-01-01")
+    assert code == 0 and "Try without one of the filters" in out
     code, _, err = run(proj, capsys, "log", "--since", "next tuesday")
     assert code == 2 and "--since must be a UTC date" in err and "ck log --since 2027-01-01" in err
 
