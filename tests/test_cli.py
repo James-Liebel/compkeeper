@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 
 import pytest
 
@@ -32,6 +33,42 @@ def test_json_shapes_have_schema_and_ok(proj, capsys):
     assert {"used_today", "daily_limit", "slots_usable_now", "reset_utc", "pending_scores", "quota"} <= set(
         json.loads(out)
     )
+
+
+@pytest.mark.parametrize(
+    ("zone", "local_reset"),
+    [
+        ("Asia/Kolkata", "2027-03-15 05:30"),
+        ("America/New_York", "2027-03-14 20:00"),
+    ],
+)
+def test_status_reset_uses_utc_with_local_display(zone, local_reset, proj, capsys, monkeypatch):
+    from compkeeper import cli
+
+    root, fake = proj
+    (root / "ck.toml").write_text(f'competition = "example-comp"\ndisplay_tz = "{zone}"\n', encoding="utf-8")
+    # Before New York's spring-forward transition, but the next UTC midnight
+    # is after it. The reset and elapsed countdown must stay in UTC.
+    now = datetime(2027, 3, 14, 6, 30, tzinfo=UTC)
+    fake.now = lambda: now
+    make_context = cli.make_context
+
+    def fixed_context(*args):
+        ctx = make_context(*args)
+        ctx.now = fake.now
+        return ctx
+
+    monkeypatch.setattr(cli, "make_context", fixed_context)
+
+    code, out, err = run(proj, capsys, "status")
+    assert code == 0 and not err
+    assert f"Daily count resets at 00:00 UTC ({local_reset} {zone}), in 17h 30m" in out
+
+    code, out, err = run(proj, capsys, "status", "--json")
+    assert code == 0 and not err
+    status = json.loads(out)
+    assert status["reset_utc"] == "2027-03-15T00:00:00Z"
+    assert status["seconds_to_reset"] == 17 * 3600 + 30 * 60
 
 
 def test_exit_code_2_for_usage_and_missing_config(tmp_path, capsys):
