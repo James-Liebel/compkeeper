@@ -1,3 +1,5 @@
+import pytest
+
 from compkeeper import core
 
 
@@ -56,6 +58,27 @@ def test_log_shows_who_what_result(env):
     core.submit(env.ctx, env.csv(), "first try", by="agent-x", confirm=True)
     entry = core.log(env.ctx)["events"][0]
     assert entry["by"] == "agent-x" and entry["message"] == "first try" and entry["result"] == "sent"
+
+
+def test_log_keeps_only_rows_matching_by_and_since(env):
+    core.submit(env.ctx, env.csv("a.csv"), "first", by="agent-x", confirm=True)
+    env.advance(days=1)
+    core.submit(env.ctx, env.csv("b.csv"), "second", by="person", confirm=True)
+    assert [e["message"] for e in core.log(env.ctx, by="agent-x")["events"]] == ["first"]
+    assert [e["message"] for e in core.log(env.ctx, since="2026-03-11")["events"]] == ["second"]
+    both = core.log(env.ctx, by="person", since="2026-03-11")
+    assert [e["message"] for e in both["events"]] == ["second"]
+    assert both["total"] == 1 and both["filters"] == {"by": "person", "since": "2026-03-11"}
+    assert core.log(env.ctx, since="2026-03-12")["events"] == []
+
+
+def test_log_refuses_a_bad_since_date_with_a_fix(env):
+    from compkeeper.errors import UsageError
+
+    with pytest.raises(UsageError) as e:
+        core.log(env.ctx, since="next tuesday")
+    assert "--since must be a UTC date like 2027-01-01" in e.value.message
+    assert "ck log --since 2027-01-01" in e.value.fix
 
 
 def test_export_writes_every_table(env, tmp_path):

@@ -13,6 +13,8 @@ Fixes from a first-time user walkthrough.
   instructions when a client connects: start with `recap`, plan before `confirm=true`, don't edit `ck.toml`.
 - A failed `ck init` no longer leaves a `.ck/` folder behind, and the competition name is lowercased like Kaggle's
   URLs (`ck init Titanic` works and links the right page).
+- `ck log` can now filter the audit trail: `--by NAME` keeps only rows sent by that name, and `--since YYYY-MM-DD`
+  keeps only rows from that UTC date on. Both work with `--json` and say when nothing matches.
 - The leaderboard and the data file list are read page by page through kagglesdk, like submissions already were.
   The kaggle package's leaderboard call returned one page and printed "Next Page Token = ..." to stderr.
 - README: one short quick start that says to join the competition and accept its rules first, `python -m compkeeper`

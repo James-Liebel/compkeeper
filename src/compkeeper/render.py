@@ -154,6 +154,10 @@ def fill(d: dict, tz: str) -> str:
 
 def log(d: dict, tz: str) -> str:
     if not d["events"]:
+        filters = d.get("filters")
+        if filters:
+            shown = " ".join(f"--{k} {v}" for k, v in filters.items() if v is not None)
+            return f"No submissions match {shown}. Try without the filter, or widen --since."
         return "No submissions recorded by ck yet."
     lines = [f"{'time (' + tz + ')':<22}{'result':<9}{'by':<12}what"]
     for e in d["events"]:

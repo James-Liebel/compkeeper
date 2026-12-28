@@ -84,6 +84,20 @@ def test_submit_dry_run_then_yes(proj, capsys):
     assert "sent" in out and "cli" in out
 
 
+def test_ck_log_filters_by_name_and_since(proj, capsys):
+    assert run(proj, capsys, "submit", "p.csv", "-m", "baseline", "--by", "agent-x", "--yes")[0] == 0
+    code, out, _ = run(proj, capsys, "log", "--by", "agent-x", "--json")
+    data = json.loads(out)
+    assert code == 0 and [e["by"] for e in data["events"]] == ["agent-x"]
+    assert data["filters"] == {"by": "agent-x", "since": None}
+    code, out, _ = run(proj, capsys, "log", "--by", "someone-else")
+    assert code == 0 and "No submissions match --by someone-else" in out
+    code, out, _ = run(proj, capsys, "log", "--since", "2099-01-01", "--json")
+    assert code == 0 and json.loads(out)["events"] == []
+    code, _, err = run(proj, capsys, "log", "--since", "next tuesday")
+    assert code == 2 and "--since must be a UTC date" in err and "ck log --since 2027-01-01" in err
+
+
 def test_check_exit_code_and_demo_and_help(proj, capsys):
     (proj[0] / "bad.csv").write_text("x\n1\n", encoding="utf-8")
     proj[1].sample_value = None

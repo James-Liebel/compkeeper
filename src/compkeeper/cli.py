@@ -90,6 +90,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = add("log", "Show who submitted what and when (audit trail)")
     sp.add_argument("-n", type=int, default=20)
+    sp.add_argument("--by", help="Only rows sent with this --by name")
+    sp.add_argument("--since", help="Only rows on or after this UTC date (YYYY-MM-DD)")
     sp = add("export", "Write your saved history to CSV or JSON files")
     sp.add_argument("--format", choices=["csv", "json"], default="csv")
     sp.add_argument("--out", default="ck-export", help="folder to write into (default ck-export)")
@@ -162,7 +164,7 @@ COMMANDS = {
         render.submit,
     ),
     "fill": (lambda ctx, a: core.fill(ctx, a.yes, a.by), render.fill),
-    "log": (lambda ctx, a: core.log(ctx, a.n), render.log),
+    "log": (lambda ctx, a: core.log(ctx, a.n, a.by, a.since), render.log),
     "export": (lambda ctx, a: core.export(ctx, a.format, str(Path(a.out))), render.export),
 }
 
