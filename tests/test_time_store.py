@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from compkeeper import core
+from compkeeper import core, render
 from compkeeper.errors import LimitError, UsageError
 from compkeeper.store import MIGRATIONS, Store
 from compkeeper.timeutil import next_reset
@@ -25,6 +25,27 @@ def test_count_resets_at_the_utc_day_boundary(env):
     env.advance(minutes=3)  # now 00:01 UTC the next day
     assert core.status(env.ctx)["used_today"] == 0
     assert core.submit(env.ctx, env.csv(), "m", confirm=True)["result"] == "sent"
+
+
+@pytest.mark.parametrize(
+    ("tz", "now", "local_reset"),
+    [
+        ("Asia/Kolkata", datetime(2027, 3, 14, 6, 30, tzinfo=UTC), "2027-03-15 05:30 Asia/Kolkata"),
+        ("America/New_York", datetime(2027, 3, 14, 6, 30, tzinfo=UTC), "2027-03-14 20:00 America/New_York"),
+    ],
+)
+def test_status_keeps_the_utc_reset_and_the_local_display(env, tz, now, local_reset):
+    env.clock["t"] = now  # near the US DST change and a half-hour offset zone
+    env.cfg.display_tz = tz
+
+    status = core.status(env.ctx)
+    assert status["reset_utc"] == "2027-03-15T00:00:00Z"
+    assert status["seconds_to_reset"] == 17 * 3600 + 30 * 60
+
+    text = render.status(status, tz)
+    assert "Daily count resets at 00:00 UTC" in text
+    assert "in 17h 30m" in text
+    assert local_reset in text
 
 
 def test_new_database_gets_every_migration(tmp_path):
