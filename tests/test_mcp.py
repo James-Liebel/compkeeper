@@ -168,7 +168,9 @@ def test_new_tools_match_the_cli_json(env, capsys):
         cli = json.loads(capsys.readouterr().out)
         mcp = tools[tool]()
         drop = {"command", "age_s", "checked_now", "fresh"}
-        assert {k: v for k, v in cli.items() if k not in drop} == {k: v for k, v in mcp.items() if k not in drop}
+        # The CLI and the MCP call read the wall clock a moment apart, so a countdown can differ by a second.
+        assert abs((_find(cli, "seconds_to_refresh") or 0) - (_find(mcp, "seconds_to_refresh") or 0)) <= 2
+        assert _strip(cli, drop) == _strip(mcp, drop)
     assert tools["doctor"]()["checks"]
 
 
@@ -181,3 +183,29 @@ def test_mcp_dir_defaults_to_claude_project_dir(env, monkeypatch):
     assert cli.main(["mcp"]) == 0 and seen["root"] == env.root
     seen.clear()
     assert cli.main(["--dir", "elsewhere", "mcp"]) == 0 and seen["root"].name == "elsewhere"
+
+
+def _strip(d, drop):
+    """d without the keys in drop or any seconds_to_refresh, at any depth."""
+    if isinstance(d, dict):
+        return {k: _strip(v, drop) for k, v in d.items() if k not in drop and k != "seconds_to_refresh"}
+    if isinstance(d, list):
+        return [_strip(v, drop) for v in d]
+    return d
+
+
+def _find(d, key):
+    """The first value of key at any depth, or None."""
+    if isinstance(d, dict):
+        if key in d:
+            return d[key]
+        for v in d.values():
+            r = _find(v, key)
+            if r is not None:
+                return r
+    if isinstance(d, list):
+        for v in d:
+            r = _find(v, key)
+            if r is not None:
+                return r
+    return None
