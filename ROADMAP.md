@@ -10,7 +10,7 @@ Works with any competition (`ck profile`), `ck watch`, `ck recap`, `ck picks`, t
 and zipped sample checks, late submissions.
 
 ## v0.3 (this release)
-Notebook runs (`ck kernels`), quota (`ck quota`), the monitor (`ck watch`, MCP `monitor`), `ck service`,
+Notebook runs (`ck kernels`), quota (`ck quota`), the monitor (`ck watch`, MCP `get_monitor_state`), `ck service`,
 `ck doctor`, user.toml, error ids, the demo folder, the AGENTS.md note and the Claude Code plugins.
 
 ## v0.4 candidates

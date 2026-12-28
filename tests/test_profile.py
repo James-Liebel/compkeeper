@@ -186,5 +186,5 @@ def test_ck_profile_shows_values_sources_and_how_to_override(tmp_path, capsys):
 def test_mcp_profile_tool_returns_the_profile(tmp_path):
     fake = FakeAdapter.from_fixture(FIXTURES / "llm-classification-finetuning.json")
     write_default(tmp_path, "llm-classification-finetuning")
-    out = build_tools(tmp_path, fake)["profile"]()
+    out = build_tools(tmp_path, fake)["get_competition_profile"]()
     assert out["ok"] and out["profile"]["kind"] == "notebook" and out["profile"]["output_file"] == "submission.csv"

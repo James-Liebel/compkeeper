@@ -4,6 +4,12 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+- MCP tool names changed; set `CK_MCP_LEGACY_NAMES=1` for the old ones. Every tool is now snake_case verb_noun
+  with no short forms: `status` is `get_submission_budget`, `subs` is `list_submissions`, `lb_snap` is
+  `save_leaderboard_snapshot`, `watch` is `fetch_submission_results`, `monitor` is `get_monitor_state`, `submit` is
+  `submit_predictions` and so on (the full table is in the README). Each description now says when to use the tool
+  instead of its neighbours, and `submit_predictions` is marked destructive for MCP clients because a sent
+  submission uses a daily slot. The guards are the same.
 - `ck log` can now filter the audit trail: `--by NAME` keeps only rows sent by that name, and `--since YYYY-MM-DD`
   keeps only rows from that UTC date on. Both work with `--json` and say when nothing matches.
 - With `reserve` equal to the daily limit, `ck status` and the blocked `ck submit` plan now say plainly that the

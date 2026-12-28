@@ -19,7 +19,7 @@ compkeeper is about 4,500 lines of plain Python. There are three front ends (the
 | File | What it does |
 |---|---|
 | `cli.py` | Parses arguments, calls `core`, prints. The `COMMANDS` table maps each command to its core call and its text renderer. Prompts only once, at `ck init` in a terminal (the AGENTS.md note). |
-| `mcp_server.py` | The same commands as MCP tools for agents. `build_tools()` holds the tool functions and their docs, `build_server()` registers them, `serve()` runs stdio. `CLI_COMMAND` maps each tool to its `ck` command. |
+| `mcp_server.py` | The same commands as MCP tools for agents. `build_tools()` holds the tool functions and their docs, `build_server()` registers them, `serve()` runs stdio. `CLI_COMMAND` maps each tool to its `ck` command. Tool names are snake_case verb_noun (`get_`, `list_`, `check_`, ...). `LEGACY_NAMES` holds the names up to 0.3.0, listed only with `CK_MCP_LEGACY_NAMES=1`. |
 | `core.py` | The commands as plain functions: each takes a `Context` (settings, adapter, store, clock) and returns a dict. All the submit guards live here. Nothing here prints. |
 | `adapter.py` | The only module that imports `kaggle` or reaches the network. `Adapter` is the interface (a `typing.Protocol`); `KaggleAdapter` is the real one; `FakeAdapter` is the offline one used by tests and `ck demo`. Turns every Kaggle failure into a `CkError` with a fix and an id. Also the two other network calls: the opt-in webhook and `_download` for notebook outputs. `OfflineAdapter` refuses every call (`CK_OFFLINE=1`). |
 | `store.py` | The SQLite file `.ck/state.db`: leaderboard and quota snapshots, an append-only event log (the monitor's alerts are events too; their id is the `since` cursor), `submit_keys`, the ledger that stops double submits, `kernels` (one row per notebook version) and `monitor_state` (the cached state agents read). Schema changes are numbered migrations. |
@@ -97,9 +97,10 @@ Take `log` as the model; it's small.
 2. `render.py`: write `def my_command(d: dict, tz: str) -> str` for the text people see.
 3. `cli.py`: add a row to `COMMANDS`, `"my-command": (lambda ctx, a: core.my_command(ctx, a.n), render.my_command)`,
    and a subparser with `add("my-command", "help text")` in `build_parser()`. `--json` works for free.
-4. `mcp_server.py` (if agents should have it): add a tool function in `build_tools()` with a full docstring (purpose,
-   when to use it, what it returns, an example) and an `Annotated[..., Field(description=...)]` for each parameter.
-   Add it to the returned tuple, `CLI_COMMAND` and `HINTS`. `tests/test_mcp.py` fails if any of that is missing.
+4. `mcp_server.py` (if agents should have it): add a tool function in `build_tools()`, named verb_noun like the
+   others, with a full docstring (purpose, when to use it instead of its neighbours, what it returns, an example) and
+   an `Annotated[..., Field(description=...)]` for each parameter. Add it to the returned tuple, `CLI_COMMAND` and
+   `HINTS`. `tests/test_mcp.py` fails if any of that is missing.
    Anything that writes to Kaggle needs an issue first.
 5. Tests: core behaviour with `FakeAdapter` (copy a nearby test), the CLI in `tests/test_cli.py`. If it can submit,
    test the daily limit, the reserve and idempotency.

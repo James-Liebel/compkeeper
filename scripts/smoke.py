@@ -20,22 +20,22 @@ import threading
 from pathlib import Path
 
 TOOLS = {
-    "status",
-    "profile",
-    "subs",
-    "lb_snap",
-    "lb_history",
-    "check_submission",
-    "fill_plan",
-    "submit",
-    "log",
-    "watch",
-    "recap",
-    "picks",
-    "monitor",
-    "quota",
-    "kernels",
-    "doctor",
+    "get_submission_budget",
+    "get_competition_profile",
+    "list_submissions",
+    "save_leaderboard_snapshot",
+    "get_leaderboard_history",
+    "check_submission_file",
+    "preview_fill_queue",
+    "submit_predictions",
+    "list_submit_attempts",
+    "fetch_submission_results",
+    "get_daily_recap",
+    "suggest_final_picks",
+    "get_monitor_state",
+    "get_accelerator_quota",
+    "list_notebook_runs",
+    "check_setup",
 }
 
 
@@ -157,7 +157,7 @@ def mcp_session(ck: list[str], args: list[str], cwd: Path, env: dict) -> dict:
         props = t.get("inputSchema", {}).get("properties", {})
         if not t.get("description") or any(not p.get("description") for p in props.values()):
             fail("mcp tools/list", f"tool {t['name']} or one of its parameters has no description")
-    status = s.call("status")
+    status = s.call("get_submission_budget")
     code = s.close()
     if code != 0:
         fail("mcp exit", f"exit code {code}. stderr:\n{s.stderr()}")

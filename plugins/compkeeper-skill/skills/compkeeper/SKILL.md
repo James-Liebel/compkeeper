@@ -38,7 +38,7 @@ If `ck` isn't on PATH (Windows Application Control blocks it sometimes), use `py
 2. `ck check preds.csv --json`: does the file match the sample submission? Fix problems before submitting.
 3. `ck submit preds.csv -m "what this is" --by <your-name> --json` shows the plan (nothing is sent). Add `--yes`
    to send, only after the person agrees. Code competitions: `ck submit -k owner/notebook -v 3 -m "msg" --yes`.
-4. After a submit or a notebook push: `ck watch --state --json` (MCP: `monitor`). It answers from saved state
+4. After a submit or a notebook push: `ck watch --state --json` (MCP: `get_monitor_state`). It answers from saved state
    without calling Kaggle while fresh. Pass `--since <cursor>` from the last answer to get only new alerts.
    `allowed_now` says whether a submit or a GPU/TPU run is OK right now and why not.
 5. Notebook runs: `ck kernels track owner/notebook` after you push a version, then `ck kernels --json`. When a run
@@ -53,9 +53,11 @@ Re-running the same notebook version is a new submission: use `--again` / `again
 
 ## MCP tools (`ck mcp`)
 
-`monitor`, `recap`, `status`, `profile`, `subs`, `watch`, `kernels`, `quota`, `picks`, `lb_snap`, `lb_history`,
-`check_submission`, `fill_plan`, `submit`, `log`, `doctor`. Call `submit` without `confirm` to get the plan; call it
-again with `confirm=true` to send. Pass `by` with your agent name. In Claude Code, `ck mcp` without `--dir` uses the
+`get_monitor_state`, `get_daily_recap`, `get_submission_budget`, `get_competition_profile`, `list_submissions`,
+`fetch_submission_results`, `list_notebook_runs`, `get_accelerator_quota`, `suggest_final_picks`,
+`save_leaderboard_snapshot`, `get_leaderboard_history`, `check_submission_file`, `preview_fill_queue`,
+`submit_predictions`, `list_submit_attempts`, `check_setup`. Call `submit_predictions` without `confirm` to get the
+plan; call it again with `confirm=true` to send. Pass `by` with your agent name. In Claude Code, `ck mcp` without `--dir` uses the
 project folder.
 
 ## Rules for agents

@@ -165,7 +165,7 @@ def profile(ctx: Context, refresh: bool = False) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# one state: status, recap, watch and the MCP monitor all read it, so their numbers can't disagree
+# one state: status, recap, watch and the MCP get_monitor_state all read it, so their numbers can't disagree
 # ---------------------------------------------------------------------------
 def usable_slots(limit: int, used: int, remaining_now: int, reserve: int, own_cap, lifetime: bool) -> tuple[int, str]:
     """What ck may still send today, and what bounds it: the strictest of the team's daily limit, your own cap

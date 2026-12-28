@@ -83,7 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--interval", type=int, help="seconds between checks (default 120, 300 for notebooks; min 60)")
     sp.add_argument("--quiet", action="store_true", help="no desktop or webhook message this time, only the terminal")
     sp.add_argument(
-        "--state", action="store_true", help="print the saved state and new alerts (what MCP monitor gives)"
+        "--state", action="store_true", help="print the saved state and new alerts (what MCP get_monitor_state gives)"
     )
     sp.add_argument("--since", type=int, help="--state: alerts after this cursor (from the last --state)")
     sp.add_argument("--max-age", type=int, help="--state: check Kaggle first if the state is older (default 900 s)")

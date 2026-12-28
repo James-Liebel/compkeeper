@@ -214,9 +214,34 @@ Always pass `--dir`. Desktop apps start the server in a folder of their own choo
 your `ck.toml`. If you forget, the tools still answer, with an error that says to add `--dir`. The server runs as
 you, so it uses the same Kaggle login as `ck` in your terminal; check that `ck status` works there first.
 
-Tools: `status`, `profile`, `subs`, `watch`, `recap`, `picks`, `lb_snap`, `lb_history`, `check_submission`,
-`fill_plan`, `submit`, `log`. The `submit` tool returns a plan unless the agent passes `confirm=true`; then it submits
-on its own, with the same guards as the CLI. The `watch` tool checks once and returns; it never waits or notifies.
+Tools, and the `ck` command each one matches:
+
+| Tool | ck command | What it does |
+|---|---|---|
+| `get_daily_recap` | `ck recap` | The day on one screen: slots, new results, rank change, deadlines |
+| `get_submission_budget` | `ck status` | Slots used and usable today, and when they reset |
+| `get_competition_profile` | `ck profile` | Kind of competition, score direction, picks, sample and output file |
+| `get_monitor_state` | `ck watch --state` | Alerts since a cursor and what's allowed now, from saved state |
+| `fetch_submission_results` | `ck watch --once` | Asks Kaggle now for new scores of your submissions |
+| `list_submissions` | `ck subs` | Your submissions and scores |
+| `list_notebook_runs` | `ck kernels` | Notebook runs, their logs and outputs |
+| `get_accelerator_quota` | `ck quota` | GPU and TPU hours left this week |
+| `check_submission_file` | `ck check` | Checks a file against the sample submission |
+| `submit_predictions` | `ck submit` | Plan, then submit with `confirm=true` |
+| `preview_fill_queue` | `ck fill` | What the fill queue would send (people run the fill) |
+| `list_submit_attempts` | `ck log` | Every submit sent, refused or unclear, and who sent it |
+| `save_leaderboard_snapshot` | `ck lb snap` | Saves the leaderboard in the local history |
+| `get_leaderboard_history` | `ck lb history` | Rank, score and gap over time |
+| `suggest_final_picks` | `ck picks` | Suggested final picks and how to select them |
+| `check_setup` | `ck doctor` | Each setup check with its fix |
+
+`submit_predictions` returns a plan unless the agent passes `confirm=true`; then it submits on its own, with the same
+guards as the CLI. It is the only tool that changes anything on Kaggle. `fetch_submission_results` checks once and
+returns; it never waits or notifies.
+
+The tools had shorter names up to 0.3.0 (`status`, `subs`, `lb_snap`, `monitor` and so on). If an agent prompt or
+config still uses them, set `CK_MCP_LEGACY_NAMES=1` in the server's environment and the old names are listed too.
+Without it only the new names are listed.
 Agents can also use [skills/compkeeper/SKILL.md](skills/compkeeper/SKILL.md), [AGENTS.md](AGENTS.md) and
 [llms.txt](llms.txt). To keep slots away from your agent, set `reserve = 2` in `ck.toml`; to stop all submitting,
 set `allow_submit = false`.
@@ -233,7 +258,7 @@ compkeeper doesn't replace the official `kaggle` package. It uses it for login a
 keep using `kaggle` to download data and push notebooks. What ck adds is the part I wanted before letting an agent
 submit for me: checks before anything is sent, and a record of what happened.
 
-| | `kaggle competitions submit` | `ck submit` / MCP `submit` |
+| | `kaggle competitions submit` | `ck submit` / MCP `submit_predictions` |
 |---|---|---|
 | Plan before sending | sends right away | shows a plan until `--yes` / `confirm=true` |
 | Slots left | Kaggle refuses once you hit the limit, but nothing stops an agent using all of today's slots | re-checks the live count right before each send and never uses the `reserve` slots you keep for yourself |
@@ -412,7 +437,7 @@ Resets 2027-01-01 04:17 UTC, in 3d 23h
 
 `ck kernels history owner/notebook` lists every version ck has seen, which Kaggle doesn't show anywhere.
 
-`ck watch --state` prints what ck saved at its last check without asking Kaggle (the MCP `monitor` tool gives the
+`ck watch --state` prints what ck saved at its last check without asking Kaggle (the MCP `get_monitor_state` tool gives the
 same), including whether a submit or a GPU run is OK right now:
 
 ```text

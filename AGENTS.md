@@ -8,11 +8,11 @@ compkeeper (`ck`) is a small Python CLI and library for running a Kaggle competi
 - Then `ck status --json` (or `ck recap --json`): slots left, the reset time, pending scores and quota in one object.
 - Check a file first: `ck check preds.csv --json`.
 - Plan, then send: `ck submit preds.csv -m "what this is" --by <your-name>` shows a plan; add `--yes` to send.
-  Over MCP: call `submit` without `confirm`, read the plan, then call again with `confirm=true`.
+  Over MCP: call `submit_predictions` without `confirm`, read the plan, then call again with `confirm=true`.
 - Every error has an `id` (like `limit.daily`), a `fix` field (or a `Fix:` line). Do the fix, then retry. Do not
   work around a refusal. Ids: [docs/errors/README.md](docs/errors/README.md).
 - After a submit fails with exit code 5, run `ck subs --sync` before trying again: Kaggle may have accepted it.
-- After a submit or a notebook push, `ck watch --state --json` (MCP `monitor`) says what changed and whether a
+- After a submit or a notebook push, `ck watch --state --json` (MCP `get_monitor_state`) says what changed and whether a
   submit or GPU run is OK now. It makes no Kaggle call while the saved state is fresh; pass `--since <cursor>`.
 - Notebook runs: `ck kernels track owner/notebook`, then `ck kernels --json`. Logs land in `.ck/kernels/`. ck never
   cancels or deletes a run. `ck quota --json` before a GPU or TPU push.

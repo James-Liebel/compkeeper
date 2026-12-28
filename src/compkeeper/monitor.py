@@ -1,6 +1,6 @@
 # Copyright 2026 James Liebel
 # Licensed under the Apache License, Version 2.0. See LICENSE.
-"""The monitor behind `ck watch`, `ck service` and the MCP `monitor` tool.
+"""The monitor behind `ck watch`, `ck service` and the MCP `get_monitor_state` tool.
 
 One check reads Kaggle once for each part (submissions and slots, notebook runs, quota every 30 minutes, deadlines
 from what's already known), logs each new thing as an alert event exactly once, and caches the state in .ck. Agents
@@ -336,7 +336,7 @@ def allowed_now(ctx: Context, st: dict) -> dict:
 
 
 def view(ctx: Context, since: int | None = None, max_age: int | None = None, refresh: bool = False, limit: int = 20):
-    """`ck watch --state` and the MCP monitor tool. Fresh cache: zero Kaggle calls. Otherwise one check first."""
+    """`ck watch --state` and the MCP get_monitor_state tool. Fresh cache: no Kaggle call. Otherwise one check."""
     limit = max(1, min(int(limit), 100))
     max_age = DEFAULT_MAX_AGE if max_age is None else max(0, int(max_age))
     st = ctx.store.get_state("state")

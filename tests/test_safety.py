@@ -46,7 +46,14 @@ def test_ck_never_reads_credentials_while_running_every_command(env, monkeypatch
     core.log(ctx)
     core.export(ctx, "csv", str(tmp_path / "out"))
     for tool in build_tools(env.root, env.fake).values():
-        if tool.__name__ in ("status", "subs", "lb_snap", "lb_history", "fill_plan", "log"):
+        if tool.__name__ in (
+            "get_submission_budget",
+            "list_submissions",
+            "save_leaderboard_snapshot",
+            "get_leaderboard_history",
+            "preview_fill_queue",
+            "list_submit_attempts",
+        ):
             tool()
     # asking ck to submit a credentials file is refused before the file is ever opened
     refused = core.check_file(ctx, str(Path.home() / ".kaggle" / "kaggle.json"))
@@ -64,6 +71,7 @@ def test_ck_reads_only_its_own_environment_variables():
         "CK_STATE_DIR",
         "CK_OFFLINE",
         "CK_JSON",
+        "CK_MCP_LEGACY_NAMES",
         "APPDATA",
         "XDG_CONFIG_HOME",
         "CLAUDE_PROJECT_DIR",
