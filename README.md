@@ -245,7 +245,7 @@ usually haven't joined the competition or accepted its rules yet: do that on the
 | `ck submit FILE -m MSG [--yes]` | one guarded submission (`-k owner/notebook -v N` for code competitions) | only with `--yes` |
 | `ck fill [--yes]` | uses today's unused slots from your queue file | only with `--yes` |
 | `ck lb snap` / `ck lb history [--top N]` | save / show leaderboard history | no |
-| `ck status` | slots used and left, reset countdown, pending scores, GPU/TPU quota | no |
+| [`ck status`](docs/reading-ck-status.md) | slots used and left, reset countdown, pending scores, GPU/TPU quota | no |
 | `ck profile [--refresh]` | the competition's rules as ck sees them, where each came from, how to correct one | no |
 | `ck watch [--once]` | waits for pending submissions to score and reports each result | no |
 | `ck recap [--no-snap]` | slots, new results, best so far, rank change and deadlines on one screen | no |
