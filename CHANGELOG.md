@@ -4,8 +4,8 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
-- `ck kernels` masks Bearer authorization headers, reports secrets assigned across line breaks, and scans fetched
-  CSV text outputs within the existing size limit. The secret-alert help page lists the scanned file extensions.
+- `ck kernels` masks Bearer authorization tokens of 12 or more characters, reports secrets assigned across line breaks,
+  and scans fetched CSV text outputs within the existing size limit. The secret-alert help page lists the scanned file extensions.
 
 ## 0.4.0 (2026-12-28)
 

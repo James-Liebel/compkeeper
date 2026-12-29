@@ -419,8 +419,8 @@ Only one `ck watch` runs per folder.
 Notebook runs: ck watches the versions you track. With `discover = true` under `[kernels]` in one folder's ck.toml it
 also picks up your notebooks that ran in the last day (it covers the whole account, so turn it on in one folder
 only). When a run ends it saves the log and the outputs you want under `.ck/kernels/<owner>__<notebook>/v<N>/`,
-masks detected tokens and keys in the log and in [supported text outputs](docs/errors/secret-in-notebook-log.md), and tells you if it found errors or a secret. It never cancels
-or deletes a run.
+masks detected tokens and keys in the log and in [supported text outputs](docs/errors/secret-in-notebook-log.md), and tells you
+if it found errors or a secret. It never cancels or deletes a run.
 
 ```text
 $ ck kernels track alice/demo-notebook

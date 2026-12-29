@@ -193,13 +193,29 @@ def test_bearer_headers_are_masked_and_reported():
     assert result["text"] == f"authorization: Bearer {scan.mask(token)}"
     assert result["secrets"] == [{"line": 1, "kind": "bearer", "masked": scan.mask(token)}]
     assert token not in json.dumps(result)
-    assert scan.redact("Authorization: Bearer X") == "Authorization: Bearer ..."
+    boundary = "Abc123def456"
+    assert scan.find_secrets(f"Authorization: Bearer {boundary}") == [
+        {"line": 1, "kind": "bearer", "masked": scan.mask(boundary)}
+    ]
+    assert boundary not in scan.redact(f"Authorization: Bearer {boundary}")
     assert scan.redact("Authorization: Basic example") == "Authorization: Basic example"
     assert len(scan.find_secrets(f"Authorization: Bearer {HF}")) == 1
     mixed = f"{HF}\nKAGGLE_KEY=\n{token}"
     assert scan.find_secrets(mixed, limit=1) == [{"line": 1, "kind": "huggingface", "masked": scan.mask(HF)}]
     assert scan.find_secrets(mixed, limit=0) == []
     assert token not in json.dumps(scan.find_errors(f"ValueError: {text}"))
+
+
+def test_short_bearer_placeholders_do_not_raise_secret_alerts(env):
+    lines = ["Authorization: Bearer token", "Authorization: Bearer xxx", "Authorization: Bearer Abc123def45"]
+    for line in lines:
+        assert scan.redact(line) == line
+        assert scan.find_secrets(line) == []
+    run = env.fake.add_run("alice/train", 1, "running")
+    kernels.track(env.ctx, "alice/train/v1")
+    kernels.check(env.ctx)
+    run.status, run.log = "complete", log(*lines)
+    assert [a["type"] for a in kernels.check(env.ctx)["alerts"]] == ["kernel.complete"]
 
 
 def test_multiline_key_is_reported_and_masked_in_saved_outputs(env):

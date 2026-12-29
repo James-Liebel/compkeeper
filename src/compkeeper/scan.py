@@ -22,7 +22,7 @@ SECRETS = [
         "env_secret",
         re.compile(r"(?i)\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)['\"]?\s*[=:]\s*['\"]?([A-Za-z0-9_\-./+]{16,})"),
     ),
-    ("bearer", re.compile(r"(?i)\bauthorization['\"]?\s*:\s*['\"]?bearer[ \t]+([A-Za-z0-9._~+/=-]+)")),
+    ("bearer", re.compile(r"(?i)\bauthorization['\"]?\s*:\s*['\"]?bearer[ \t]+([A-Za-z0-9._~+/=-]{12,})")),
     ("kaggle_token", re.compile(r"KGAT_[A-Za-z0-9]{16,}")),
     ("kaggle_key", re.compile(r'(?<="key": ")[0-9a-f]{32}(?=")|(?<="key":")[0-9a-f]{32}(?=")')),
     ("huggingface", re.compile(r"\bhf_[A-Za-z0-9]{30,}")),
