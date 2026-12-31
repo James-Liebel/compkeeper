@@ -2,7 +2,7 @@
   "name": "compkeeper-skill",
   "displayName": "compkeeper",
   "description": "Kaggle competition skill: tells Claude to submit through ck (compkeeper) so it stays under the daily limit, and to use it for notebook runs, quota and leaderboard history.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "author": {
     "name": "James Liebel"
   },
