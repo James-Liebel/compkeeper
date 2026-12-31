@@ -14,6 +14,7 @@ it means and how to fix it, with and without ck.
 | Maximum batch GPU session count of N reached | [maximum-batch-gpu-session-count.md](maximum-batch-gpu-session-count.md) |
 | How much GPU quota do I have left | [gpu-quota-left.md](gpu-quota-left.md) |
 | Notebook Threw Exception | [notebook-threw-exception.md](notebook-threw-exception.md) |
+| Submission Scoring Error | [submission-scoring-error.md](submission-scoring-error.md) |
 | Notebook stuck on Queued | [notebook-stuck-queued.md](notebook-stuck-queued.md) |
 | The log is empty | [log-is-empty.md](log-is-empty.md) |
 | Notebook stopped at the time limit | [notebook-timeout.md](notebook-timeout.md) |
