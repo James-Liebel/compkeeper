@@ -41,7 +41,9 @@ about the approach in the issue before you write code.
 
 How I'd go about one:
 
-1. Comment on the issue so two people don't do the same work. I'll reply within 48 hours.
+1. Comment on the issue to claim it, and wait until it's assigned to you, so two people don't do the same work. I'll reply
+   within 48 hours. Pull requests for an issue someone else has claimed are closed as duplicates. A claim with no pull
+   request after 7 days goes back to the pool.
 2. Run `ck demo` to see how the output looks today. `src/compkeeper/demo.py` builds the fake competition it uses,
    which is handy for trying changes without a Kaggle account.
 3. Write the test first in `tests/`, using `FakeAdapter`. Look at a nearby test and copy its shape.
@@ -49,6 +51,10 @@ How I'd go about one:
 5. Run the checks and open the pull request. The template asks what you changed and how you checked it.
 
 If you get stuck, ask in the issue. A half-done pull request with a question is fine.
+
+AI-assisted pull requests (Codex, Claude Code, Copilot, Cursor...) are welcome. You are still the author: run
+`pytest`, `ruff check .` and `ruff format --check .` yourself before opening it, read the diff, and be ready to explain
+any line. Pull requests that don't run, or change things the issue didn't ask for, are closed.
 
 ## Adding a new command
 
