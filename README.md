@@ -571,6 +571,10 @@ pip install -e ".[dev]"
 pytest && ruff check .
 ```
 
+Questions, ideas or "how do I...": ask in [Discussions](https://github.com/James-Liebel/compkeeper/discussions).
+
+**Thanks to everyone who has contributed:** [@SaltGardenia](https://github.com/SaltGardenia), [@YousufJumani](https://github.com/YousufJumani), [@hamim7xa-eng](https://github.com/hamim7xa-eng), [@sapeya-dev](https://github.com/sapeya-dev), [@wilsonccccc](https://github.com/wilsonccccc). Every merged pull request gets you added here.
+
 [ARCHITECTURE.md](ARCHITECTURE.md) shows how the pieces fit, the rules a change must keep, and how to add a command
 or a new backend. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Licensed under Apache-2.0.
 compkeeper is an independent tool that works with Kaggle; it is not made or endorsed by Kaggle.
