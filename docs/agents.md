@@ -3,12 +3,17 @@
 This page is for people who run a Kaggle competition with Claude Code, Codex, Cursor or another agent, and for the
 agents themselves.
 
-## Set it up once
+\## Set it up once
 
 ```
 pip install compkeeper
 kaggle auth login
-ck init <competition> --agents     # writes ck.toml and a short AGENTS.md note
+ck init 
+**4. Competition placeholder**
+
+Find:
+```text
+\<competition> --agents     # writes ck.toml and a short AGENTS.md note
 ck doctor                          # anything missing, with the fix for each
 ```
 
@@ -19,7 +24,7 @@ adds the note to an existing one if you pass `--yes`; it never rewrites what's t
 No competition joined yet? `ck init --demo` makes a practice folder on invented data that every command and the MCP
 server answer without a Kaggle login.
 
-## Claude Code
+\## Claude Code
 
 As a plugin (skill plus the MCP server, needs `uv`), from Claude Code:
 
@@ -33,7 +38,7 @@ was opened in (`CLAUDE_PROJECT_DIR`). If `ck` is blocked on Windows, use `python
 
 Other clients: see the MCP section of the [README](../README.md#use-with-claude-code-claude-desktop-codex-cursor-or-vs-code).
 
-## What the agent should do
+\## What the agent should do
 
 1. `get_daily_recap` at the start of a session, `get_competition_profile` once per competition. What the status numbers mean:
    [reading-ck-status.md](reading-ck-status.md).
@@ -47,7 +52,7 @@ Other clients: see the MCP section of the [README](../README.md#use-with-claude-
 On any error, read `error.id` and do `error.fix`. The ids and the Kaggle messages behind them:
 [docs/errors](errors/README.md).
 
-## Keep the state fresh without an agent polling
+\## Keep the state fresh without an agent polling
 
 ```
 ck service install --yes      # ck watch --once every 10 minutes, user scope, no window
