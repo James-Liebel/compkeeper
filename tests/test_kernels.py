@@ -186,6 +186,18 @@ def test_env_style_keys_are_masked_and_raise_a_secret_alert(env):
     assert hexkey not in saved
 
 
+def test_log_scanner_leaves_normal_names_and_paths_unmasked():
+    lines = [
+        "tokenizer.pad_token = tokenizer.eos_token",
+        "key: /kaggle/input/example-comp/train.csv",
+        "model.key = tokenizer.some_long_token_name",
+        "key: data/train/tokenizer_config.json",
+    ]
+    for line in lines:
+        assert scan.redact(line) == line
+        assert scan.find_secrets(line) == []
+
+
 def test_bearer_headers_are_masked_and_reported():
     token = "example.header-Token_123456789"
     text = f"authorization: Bearer {token}"
