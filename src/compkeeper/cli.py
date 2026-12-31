@@ -95,6 +95,7 @@ def build_parser() -> argparse.ArgumentParser:
     add("picks", "Suggest your final picks (best by repeat reads, plus a hedge) and say what to click on Kaggle")
     sp = add("subs", "List your submissions and scores")
     sp.add_argument("--sync", action="store_true", help="also record newly scored submissions in the history")
+    sp.add_argument("--since", help="Only submissions on or after this UTC date (YYYY-MM-DD)")
     sp.add_argument("-n", type=int, default=20, help="how many to show (default 20)")
 
     lb = add("lb", "Leaderboard history that Kaggle does not keep: 'ck lb snap', 'ck lb history'")
@@ -177,7 +178,7 @@ COMMANDS = {
     "watch": (_watch, lambda d, tz: render.watch_state(d, tz) if "allowed_now" in d else render.watch(d, tz)),
     "recap": (lambda ctx, a: core.recap(ctx, not a.no_snap), render.recap),
     "picks": (lambda ctx, a: core.picks(ctx), render.picks),
-    "subs": (lambda ctx, a: core.subs(ctx, a.sync, a.n), render.subs),
+    "subs": (lambda ctx, a: core.subs(ctx, a.sync, a.n, a.since), render.subs),
     "lb snap": (lambda ctx, a: core.lb_snap(ctx, a.depth), render.lb_snap),
     "lb history": (lambda ctx, a: core.lb_history(ctx, a.top), render.lb_history),
     "check": (lambda ctx, a: core.check_file(ctx, a.file, True, a.allow_outside, a.refresh), render.check),

@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from compkeeper import core
@@ -70,6 +72,26 @@ def test_log_keeps_only_rows_matching_by_and_since(env):
     assert [e["message"] for e in both["events"]] == ["second"]
     assert both["total"] == 1 and both["filters"] == {"by": "person", "since": "2026-03-11"}
     assert core.log(env.ctx, since="2026-03-12")["events"] == []
+
+
+def test_subs_keeps_only_submissions_since_date(env):
+    env.fake.metric = "AUC"
+    env.fake.seed_submission(datetime(2026, 3, 10, 23, 59, tzinfo=UTC), "before", score=0.1)
+    env.fake.seed_submission(datetime(2026, 3, 11, 0, 0, tzinfo=UTC), "boundary", score=0.2)
+    env.fake.seed_submission(datetime(2026, 3, 12, 12, 0, tzinfo=UTC), "after", score=0.3)
+    out = core.subs(env.ctx, since="2026-03-11")
+    assert [s["description"] for s in out["submissions"]] == ["after", "boundary"]
+    assert out["total"] == 2 and out["best"]["description"] == "after"
+    assert core.subs(env.ctx, since="2026-03-13")["submissions"] == []
+
+
+def test_subs_refuses_a_bad_since_date_with_a_fix(env):
+    from compkeeper.errors import UsageError
+
+    with pytest.raises(UsageError) as e:
+        core.subs(env.ctx, since="next tuesday")
+    assert "--since must be a UTC date like 2027-01-01" in e.value.message
+    assert "ck subs --since 2027-01-01" in e.value.fix
 
 
 def test_log_refuses_a_bad_since_date_with_a_fix(env):

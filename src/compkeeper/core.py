@@ -466,7 +466,21 @@ def _record_scores(ctx: Context, items: list[Submission]) -> int:
     return new
 
 
-def subs(ctx: Context, sync: bool = False, limit: int = 20) -> dict:
+def _since_date(since: str | None, command: str) -> datetime | None:
+    """Parse a `--since YYYY-MM-DD` UTC date, with the same error for every command that has it."""
+    if since is None:
+        return None
+    try:
+        return datetime.strptime(since, "%Y-%m-%d").replace(tzinfo=UTC)
+    except (TypeError, ValueError):
+        raise UsageError(
+            f"--since must be a UTC date like 2027-01-01, got {since!r}.",
+            f"Example: ck {command} --since 2027-01-01",
+        ) from None
+
+
+def subs(ctx: Context, sync: bool = False, limit: int = 20, since: str | None = None) -> dict:
+    since_dt = _since_date(since, "subs")
     items = ctx.adapter.submissions(ctx.cfg.competition, all_pages=sync or limit > 100)
     new_events = 0
     reconciled: list[dict] = []
@@ -477,6 +491,8 @@ def subs(ctx: Context, sync: bool = False, limit: int = 20) -> dict:
         for row in pending:  # settle submits that were interrupted before Kaggle confirmed them
             reconciled.append({"message": row["message"], "result": _settle(ctx, row["key"], items)})
         new_events = _record_scores(ctx, items)
+    if since_dt is not None:
+        items = [s for s in items if s.date >= since_dt]
     direction = ctx.profile().direction
     best = best_of(items, direction)
     return {
@@ -1610,15 +1626,7 @@ UNCLEAR_HINT = "unclear: check `ck subs --sync`"
 
 
 def log(ctx: Context, limit: int = 20, by: str | None = None, since: str | None = None) -> dict:
-    since_dt = None
-    if since is not None:
-        try:
-            since_dt = datetime.strptime(since, "%Y-%m-%d").replace(tzinfo=UTC)
-        except (TypeError, ValueError):
-            raise UsageError(
-                f"--since must be a UTC date like 2027-01-01, got {since!r}.",
-                "Example: ck log --since 2027-01-01",
-            ) from None
+    since_dt = _since_date(since, "log")
     rows = [e for e in ctx.store.events() if e["kind"] in LOG_LABELS and e["competition"] == ctx.cfg.competition]
     if by is not None:
         rows = [e for e in rows if e["data"].get("by") == by]

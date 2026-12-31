@@ -139,6 +139,17 @@ def test_ck_log_filters_by_name_and_since(proj, capsys):
     assert code == 2 and "--since must be a UTC date" in err and "ck log --since 2027-01-01" in err
 
 
+def test_ck_subs_filters_by_since(proj, capsys):
+    _, fake = proj
+    fake.seed_submission(datetime(2026, 3, 10, 12, tzinfo=UTC), "before", score=0.1)
+    fake.seed_submission(datetime(2026, 3, 11, 12, tzinfo=UTC), "after", score=0.2)
+    code, out, _ = run(proj, capsys, "subs", "--since", "2026-03-11", "--json")
+    data = json.loads(out)
+    assert code == 0 and [s["description"] for s in data["submissions"]] == ["after"]
+    code, _, err = run(proj, capsys, "subs", "--since", "next tuesday")
+    assert code == 2 and "--since must be a UTC date" in err and "ck subs --since 2027-01-01" in err
+
+
 def test_check_exit_code_and_demo_and_help(proj, capsys):
     (proj[0] / "bad.csv").write_text("x\n1\n", encoding="utf-8")
     proj[1].sample_value = None
