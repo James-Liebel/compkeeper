@@ -41,3 +41,37 @@ schtasks /Create /SC DAILY /ST 19:05 /TN "ck lb snap" /TR "cmd /c cd /d C:\path\
 ```
 
 Use the same pattern for `ck fill --yes --by scheduler`.
+## GitHub Actions (daily `ck lb snap`)
+
+If your competition folder is a GitHub repo, Actions can take the daily leaderboard snapshot for you. Add your Kaggle API token as a repository secret named `KAGGLE_API_TOKEN` (Settings, then Secrets and variables, then Actions), and save this as `.github/workflows/ck-lb-snap.yml`:
+
+```yaml
+name: ck lb snap
+on:
+  schedule:
+    - cron: "5 0 * * *" # daily at 00:05 UTC, just after the daily reset
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install compkeeper
+      - run: ck lb snap
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      - name: Commit the snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "ck lb snap"
+          git push
+```
+
+The snapshot is safe to run twice, so an extra manual run from the Actions tab does no harm. Keep `ck fill` on your own machine: it sends submissions, and that stays your choice.
