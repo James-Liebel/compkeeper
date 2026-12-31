@@ -2,7 +2,7 @@
 
 All notable changes. Versions follow SemVer. Store changes always ship a migration.
 
-## Unreleased
+## 0.4.1 (2026-12-31)
 
 - After your first successful `ck init`, ck prints one line asking for a GitHub star. It shows once ever, only in a terminal,
   never with `--json`, in CI or in the MCP server, and `CK_NO_TIPS=1` turns it off. The README also has a short star line at the top.
