@@ -41,6 +41,7 @@ schtasks /Create /SC DAILY /ST 19:05 /TN "ck lb snap" /TR "cmd /c cd /d C:\path\
 ```
 
 Use the same pattern for `ck fill --yes --by scheduler`.
+
 ## GitHub Actions (daily `ck lb snap`)
 
 If your competition folder is a GitHub repo, Actions can take the daily leaderboard snapshot for you. Add your Kaggle API token as a repository secret named `KAGGLE_API_TOKEN` (Settings, then Secrets and variables, then Actions), and save this as `.github/workflows/ck-lb-snap.yml`:
