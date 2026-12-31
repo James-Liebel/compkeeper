@@ -4,6 +4,8 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+- After your first successful `ck init`, ck prints one line asking for a GitHub star. It shows once ever, only in a terminal,
+  never with `--json`, in CI or in the MCP server, and `CK_NO_TIPS=1` turns it off. The README also has a short star line at the top.
 - `ck kernels` masks Bearer authorization tokens of 12 or more characters, reports secrets assigned across line breaks,
   and scans fetched CSV text outputs within the existing size limit. The secret-alert help page lists the scanned file extensions.
 

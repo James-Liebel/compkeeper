@@ -12,6 +12,8 @@
 
 **Let your AI agent run your Kaggle competition without burning your submissions.**
 
+If compkeeper saved you a wasted submission, a [star](https://github.com/James-Liebel/compkeeper) helps other Kagglers find it.
+
 ![ck demo: status, leaderboard history and a guarded submit on invented data](https://raw.githubusercontent.com/James-Liebel/compkeeper/main/docs/demo.gif)
 
 compkeeper is a small open-source command-line tool, Python library and MCP server that works with Kaggle. It does
@@ -312,6 +314,8 @@ usually haven't joined the competition or accepted its rules yet: do that on the
 | `ck log` | who submitted what and when (audit trail) | no |
 | `ck export [--format csv\|json]` | copy your saved history out | no |
 | `ck init NAME [--agents]` / `ck init --demo` / `ck demo` / `ck mcp` | set up / practice folder / try it / run the agent server | no |
+
+After your first `ck init`, ck prints one line asking for a star, once ever and only in a terminal (never with `--json`, in CI or in the MCP server). Set `CK_NO_TIPS=1` to turn it off.
 
 Add `--json` to any command (or set `CK_JSON=1`). JSON always has `"schema": "ck/1"` and `"ok"`. Exit codes: 0 ok,
 1 unexpected bug (or `ck doctor` found a failure), 2 bad usage, 3 not logged in or not joined, 4 daily limit reached,

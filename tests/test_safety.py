@@ -71,6 +71,8 @@ def test_ck_reads_only_its_own_environment_variables():
         "CK_STATE_DIR",
         "CK_OFFLINE",
         "CK_JSON",
+        "CK_NO_TIPS",
+        "CI",
         "CK_MCP_LEGACY_NAMES",
         "APPDATA",
         "XDG_CONFIG_HOME",

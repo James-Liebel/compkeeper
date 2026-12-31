@@ -16,6 +16,7 @@ from .adapter import KaggleAdapter, OfflineAdapter
 from .config import Config, check_slug, load, write_default
 from .errors import EXIT_OK, CkError, UsageError
 from .store import Store
+from .userconf import user_config_path
 
 DESCRIPTION = """\
 compkeeper (ck): let your AI agent run your Kaggle competition without burning your submissions.
@@ -322,6 +323,29 @@ def _ask_agents(args) -> bool:
     return answer.strip().lower() in ("y", "yes")
 
 
+STAR_TIP = "Like ck? A star helps: https://github.com/James-Liebel/compkeeper"
+
+
+def _stdout_is_tty() -> bool:
+    return sys.stdout.isatty()
+
+
+def _maybe_star_tip(args) -> None:
+    """After the first successful ck init, once ever, print one line asking for a star. Never in JSON, when output
+    isn't a terminal, in CI, or with CK_NO_TIPS=1. Remembered by a marker file next to user.toml."""
+    if args.json or os.environ.get("CK_NO_TIPS") or os.environ.get("CI") or not _stdout_is_tty():
+        return
+    marker = user_config_path().parent / "star_tip_shown"
+    if marker.exists():
+        return
+    try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("1\n", encoding="utf-8")
+    except OSError:  # can't remember it, so don't show it
+        return
+    print(STAR_TIP)
+
+
 def _init_demo(args, root: Path) -> int:
     from .config import TEMPLATE
     from .demo import build_demo
@@ -393,6 +417,7 @@ def _init(args, adapter) -> int:
     if extra:
         text += f"\nAGENTS.md: {extra['agents_note']}"
     _out(args, "init", {**info, "config": str(cfg_path), "state_db": str(cfg.db_path), **extra}, text)
+    _maybe_star_tip(args)
     return EXIT_OK
 
 
