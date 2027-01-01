@@ -20,7 +20,7 @@ SECRETS = [
     # printing the environment show). The name must end in KEY, TOKEN, SECRET or PASSWORD; the value is 16+ characters.
     (
         "env_secret",
-        re.compile(r"(?i)\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)['\"]?\s*[=:]\s*['\"]?([A-Za-z0-9_\-./+]{16,})"),
+        re.compile(r"(?i)\b[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)['\"]?\s*[=:]\s*['\"]?(?=[A-Za-z0-9_\-./+]*[0-9])(?![/~])([A-Za-z0-9_\-./+]{16,})"),
     ),
     ("bearer", re.compile(r"(?i)\bauthorization['\"]?\s*:\s*['\"]?bearer[ \t]+([A-Za-z0-9._~+/=-]{12,})")),
     ("kaggle_token", re.compile(r"KGAT_[A-Za-z0-9]{16,}")),
