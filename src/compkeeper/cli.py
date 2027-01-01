@@ -111,6 +111,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--since", help="Only rows on or after this UTC date (YYYY-MM-DD)")
     sp = add("export", "Write your saved history to CSV or JSON files")
     sp.add_argument("--format", choices=["csv", "json"], default="csv")
+    sp.add_argument("--since", help="Only rows on or after this UTC date (YYYY-MM-DD)")
     sp.add_argument("--out", default="ck-export", help="folder to write into (default ck-export)")
     sp = add("init", "Create ck.toml and the local history for a competition")
     sp.add_argument("competition", nargs="?", help="the competition name from its URL, e.g. titanic")
@@ -203,7 +204,7 @@ COMMANDS = {
     ),
     "fill": (lambda ctx, a: core.fill(ctx, a.yes, a.by), render.fill),
     "log": (lambda ctx, a: core.log(ctx, a.n, a.by, a.since), render.log),
-    "export": (lambda ctx, a: core.export(ctx, a.format, str(Path(a.out))), render.export),
+    "export": (lambda ctx, a: core.export(ctx, a.format, str(Path(a.out)), a.since), render.export),
     "config": (lambda ctx, a: core.config_show(ctx), render.config),
     "quota": (lambda ctx, a: core.quota(ctx), render.quota),
     "service install": (lambda ctx, a: service.install(ctx, a.yes, a.interval), render.service),

@@ -312,7 +312,7 @@ usually haven't joined the competition or accepted its rules yet: do that on the
 | `ck subs [--sync] [--since YYYY-MM-DD] [--status pending,failed] [--sort date\|score]` | newest first by default. `--status` accepts pending, failed, done, scored or replaced (comma-separated, case-insensitive) before sorting and limiting. `--sort score` puts the best public scores first and unscored rows last. `--sync` records new scores, `--since` keeps recent UTC dates | no |
 | `ck check FILE` | checks a file against the sample submission | no |
 | `ck log` | who submitted what and when (audit trail) | no |
-| `ck export [--format csv\|json]` | copy your saved history out | no |
+| `ck export [--format csv\|json] [--since YYYY-MM-DD]` | copy saved history from a UTC date (inclusive) or all dates | no |
 | `ck init NAME [--agents]` / `ck init --demo` / `ck demo` / `ck mcp` | set up / practice folder / try it / run the agent server | no |
 
 After your first `ck init`, ck prints one line asking for a star, once ever and only in a terminal (never with `--json`, in CI or in the MCP server). Set `CK_NO_TIPS=1` to turn it off.

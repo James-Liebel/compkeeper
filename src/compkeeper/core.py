@@ -1718,12 +1718,20 @@ def config_show(ctx: Context) -> dict:
 TABLES = ["lb_snapshot", "lb_row", "quota_snapshot", "events", "submit_keys", "profile_facts"]
 
 
-def export(ctx: Context, fmt: str, out_dir: str) -> dict:
+def export(ctx: Context, fmt: str, out_dir: str, since: str | None = None) -> dict:
     if fmt not in ("csv", "json"):
         raise UsageError("--format must be csv or json.", "Example: ck export --format csv")
+    since_dt = _since_date(since, "export")
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     data = {t: [dict(r) for r in ctx.store.db.execute(f"SELECT * FROM {t}")] for t in TABLES}
+    if since_dt is not None:
+        for table in ("lb_snapshot", "quota_snapshot", "profile_facts", "events", "submit_keys"):
+            column = {"events": "ts_utc", "submit_keys": "created_utc"}.get(table, "taken_utc")
+            data[table] = [row for row in data[table] if parse_iso(row[column]) >= since_dt]
+        # Leaderboard rows have no timestamp of their own.
+        kept = {snap["id"] for snap in data["lb_snapshot"]}
+        data["lb_row"] = [row for row in data["lb_row"] if row["snapshot_id"] in kept]
     files = []
     if fmt == "json":
         p = out / "ck-export.json"

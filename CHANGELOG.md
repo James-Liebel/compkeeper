@@ -5,6 +5,7 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 ## Unreleased
 
 - `ck subs --status pending,failed` filters submissions before sorting and applying the row limit.
+- `ck export --since YYYY-MM-DD` filters CSV and JSON history from midnight UTC, including that day.
 - `ck subs --sort score` shows the best public scores first, including in lower-is-better competitions.
 - `ck kernels --status queued,running` filters notebook runs by one or more statuses in text and JSON.
 
