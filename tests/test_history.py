@@ -106,6 +106,24 @@ def test_subs_score_order_checks_all_pages_before_limiting(env, monkeypatch):
     assert [s["description"] for s in out["submissions"]] == ["winner"]
 
 
+def test_subs_status_checks_all_pages_before_limiting(env, monkeypatch):
+    env.fake.seed_submission(datetime(2026, 3, 10, tzinfo=UTC), "finished", status="complete", score=None)
+    env.fake.seed_submission(datetime(2026, 3, 11, tzinfo=UTC), "broken", status="error", score=None)
+    env.fake.seed_submission(datetime(2026, 3, 12, tzinfo=UTC), "waiting", status="pending", score=None)
+    env.fake.seed_submission(datetime(2026, 3, 13, tzinfo=UTC), "latest", score=0.8)
+    submissions = env.fake.submissions
+
+    def paged(slug, all_pages=False):
+        rows = submissions(slug)
+        return rows if all_pages else rows[:1]
+
+    monkeypatch.setattr(env.fake, "submissions", paged)
+    out = core.subs(env.ctx, status="Pending, DONE", limit=1)
+    assert out["total"] == 2 and out["best"] is None
+    assert [s["description"] for s in out["submissions"]] == ["waiting"]
+    assert core.subs(env.ctx, status="failed", limit=1)["submissions"][0]["description"] == "broken"
+
+
 def test_subs_score_order_requires_a_direction(env):
     from compkeeper.errors import UsageError
 
