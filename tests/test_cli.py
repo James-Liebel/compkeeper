@@ -148,6 +148,26 @@ def test_ck_subs_sorts_by_score_before_limiting(proj, capsys):
     assert code == 0 and [s["description"] for s in json.loads(out)["submissions"]] == ["best"]
 
 
+def test_ck_subs_filters_before_score_sort_and_limit(proj, capsys):
+    _, fake = proj
+    fake.metric = "AUC"
+    fake.seed_submission(datetime(2026, 3, 10, tzinfo=UTC), "best", score=0.9)
+    fake.seed_submission(datetime(2026, 3, 11, tzinfo=UTC), "later", score=0.2)
+    fake.seed_submission(datetime(2026, 3, 12, tzinfo=UTC), "waiting", status="pending", score=None)
+    _, baseline, _ = run(proj, capsys, "subs", "--json")
+    code, out, _ = run(proj, capsys, "subs", "--status", "SCORED", "--sort", "score", "-n", "1", "--json")
+    data = json.loads(out)
+    assert code == 0 and data.keys() == json.loads(baseline).keys()
+    assert data["total"] == 2
+    assert [s["description"] for s in data["submissions"]] == ["best"]
+
+
+def test_ck_subs_rejects_unknown_status(proj, capsys):
+    code, _, err = run(proj, capsys, "subs", "--status", "pending,unknown")
+    assert code == 2 and "unknown" in err
+    assert all(name in err for name in ("pending", "failed", "done", "scored", "replaced"))
+
+
 def test_ck_subs_filters_by_since(proj, capsys):
     _, fake = proj
     fake.seed_submission(datetime(2026, 3, 10, 12, tzinfo=UTC), "before", score=0.1)
