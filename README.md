@@ -565,6 +565,10 @@ to it. Next on the list:
 planned and what isn't. If you want something else, [open an issue](https://github.com/James-Liebel/compkeeper/issues/new/choose)
 and tell me what you were trying to do.
 
+## More Kaggle tools
+
+[Awesome Kaggle Tools](https://github.com/James-Liebel/awesome-kaggle-tools) is a curated list of tools for Kaggle competitions, from the official CLI to MCP servers and agent skills.
+
 ## Listed on
 
 [![compkeeper on Glama](https://glama.ai/mcp/servers/James-Liebel/compkeeper/badges/score.svg)](https://glama.ai/mcp/servers/James-Liebel/compkeeper)
