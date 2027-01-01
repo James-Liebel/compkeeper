@@ -18,6 +18,7 @@ it means and how to fix it, with and without ck.
 | Notebook stuck on Queued | [notebook-stuck-queued.md](notebook-stuck-queued.md) |
 | The log is empty | [log-is-empty.md](log-is-empty.md) |
 | Notebook stopped at the time limit | [notebook-timeout.md](notebook-timeout.md) |
+| Notebook ran out of memory (CUDA out of memory or the session restarted) | [notebook-out-of-memory.md](notebook-out-of-memory.md) |
 | A token or key printed in a notebook log | [secret-in-notebook-log.md](secret-in-notebook-log.md) |
 
 ## ck error ids
