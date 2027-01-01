@@ -4,10 +4,15 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+## 0.5.0 (2027-01-01)
+
+New filters for long histories; nothing changes unless you use the new flags.
+
 - `ck subs --status pending,failed` filters submissions before sorting and applying the row limit.
 - `ck export --since YYYY-MM-DD` filters CSV and JSON history from midnight UTC, including that day.
 - `ck subs --sort score` shows the best public scores first, including in lower-is-better competitions.
 - `ck kernels --status queued,running` filters notebook runs by one or more statuses in text and JSON.
+- Docs: a help page for notebooks that run out of memory. A new test keeps the README Commands table in step with the CLI.
 
 ## 0.4.1 (2026-12-31)
 
