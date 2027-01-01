@@ -309,7 +309,7 @@ usually haven't joined the competition or accepted its rules yet: do that on the
 | `ck config` | every setting, its value and where it came from | no |
 | `ck recap [--no-snap]` | slots, new results, best so far, rank change and deadlines on one screen | no |
 | `ck picks` | suggests your final picks and says what to click on Kaggle | no |
-| `ck subs [--sync] [--since YYYY-MM-DD]` | your submissions and scores; `--sync` records new scores, `--since` keeps recent UTC dates | no |
+| `ck subs [--sync] [--since YYYY-MM-DD] [--sort date\|score]` | newest first by default. `--sort score` puts the best public scores first and unscored rows last. `--sync` records new scores, `--since` keeps recent UTC dates | no |
 | `ck check FILE` | checks a file against the sample submission | no |
 | `ck log` | who submitted what and when (audit trail) | no |
 | `ck export [--format csv\|json]` | copy your saved history out | no |

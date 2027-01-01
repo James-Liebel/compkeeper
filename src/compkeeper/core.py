@@ -479,9 +479,15 @@ def _since_date(since: str | None, command: str) -> datetime | None:
         ) from None
 
 
-def subs(ctx: Context, sync: bool = False, limit: int = 20, since: str | None = None) -> dict:
+def subs(ctx: Context, sync: bool = False, limit: int = 20, since: str | None = None, sort: str = "date") -> dict:
     since_dt = _since_date(since, "subs")
-    items = ctx.adapter.submissions(ctx.cfg.competition, all_pages=sync or limit > 100)
+    direction = ctx.profile().direction
+    if sort == "score" and direction == "unknown":
+        raise UsageError(
+            "ck can't sort by score because it doesn't know if higher or lower scores are better.",
+            'Add direction = "higher" (or "lower") to the [profile] table of ck.toml. See: ck profile',
+        )
+    items = ctx.adapter.submissions(ctx.cfg.competition, all_pages=sync or limit > 100 or sort == "score")
     new_events = 0
     reconciled: list[dict] = []
     if sync:
@@ -493,8 +499,15 @@ def subs(ctx: Context, sync: bool = False, limit: int = 20, since: str | None = 
         new_events = _record_scores(ctx, items)
     if since_dt is not None:
         items = [s for s in items if s.date >= since_dt]
-    direction = ctx.profile().direction
     best = best_of(items, direction)
+    if sort == "score":
+        # Keep date order for ties and for submissions without a public score.
+        def score_order(s: Submission) -> tuple[bool, float]:
+            if s.public_score is None or outcome(s) != "scored":
+                return True, 0.0
+            return False, -s.public_score if direction == "higher" else s.public_score
+
+        items = sorted(items, key=score_order)
     return {
         "competition": ctx.cfg.competition,
         "submissions": [_sub_dict(s) for s in items[:limit]],

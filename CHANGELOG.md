@@ -4,6 +4,7 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+- `ck subs --sort score` shows the best public scores first, including in lower-is-better competitions.
 - `ck kernels --status queued,running` filters notebook runs by one or more statuses in text and JSON.
 
 ## 0.4.1 (2026-12-31)

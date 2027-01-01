@@ -74,6 +74,47 @@ def test_log_keeps_only_rows_matching_by_and_since(env):
     assert core.log(env.ctx, since="2026-03-12")["events"] == []
 
 
+@pytest.mark.parametrize(("metric", "first"), [("AUC", "high"), ("Log Loss", "low")])
+def test_subs_sorts_by_public_score_with_unscored_rows_last(env, metric, first):
+    env.fake.metric = metric
+    for hour, (label, status, score) in enumerate(
+        [("high", "complete", 0.9), ("low", "complete", 0.0), ("waiting", "pending", None), ("failed", "error", None)]
+    ):
+        env.fake.seed_submission(datetime(2026, 3, 11, hour, tzinfo=UTC), label, status, score)
+    by_date = core.subs(env.ctx)
+    assert by_date == core.subs(env.ctx, sort="date")
+    assert [s["description"] for s in by_date["submissions"]] == ["failed", "waiting", "low", "high"]
+    by_score = core.subs(env.ctx, sort="score")
+    assert by_score["submissions"][0]["description"] == first == by_score["best"]["description"]
+    assert [s["description"] for s in by_score["submissions"][2:]] == ["failed", "waiting"]
+
+
+def test_subs_score_order_checks_all_pages_before_limiting(env, monkeypatch):
+    env.fake.metric = "AUC"
+    env.fake.seed_submission(datetime(2026, 3, 10, tzinfo=UTC), "too early", score=1.0)
+    env.fake.seed_submission(datetime(2026, 3, 11, tzinfo=UTC), "winner", score=0.9)
+    env.fake.seed_submission(datetime(2026, 3, 12, tzinfo=UTC), "latest", score=0.2)
+    submissions = env.fake.submissions
+
+    def paged(slug, all_pages=False):
+        rows = submissions(slug)
+        return rows if all_pages else rows[:1]
+
+    monkeypatch.setattr(env.fake, "submissions", paged)
+    out = core.subs(env.ctx, sort="score", since="2026-03-11", limit=1)
+    assert out["total"] == 2
+    assert [s["description"] for s in out["submissions"]] == ["winner"]
+
+
+def test_subs_score_order_requires_a_direction(env):
+    from compkeeper.errors import UsageError
+
+    env.fake.metric = "Host Defined Metric"
+    with pytest.raises(UsageError) as e:
+        core.subs(env.ctx, sort="score")
+    assert 'direction = "higher"' in e.value.fix
+
+
 def test_subs_keeps_only_submissions_since_date(env):
     env.fake.metric = "AUC"
     env.fake.seed_submission(datetime(2026, 3, 10, 23, 59, tzinfo=UTC), "before", score=0.1)
