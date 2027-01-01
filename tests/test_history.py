@@ -167,3 +167,35 @@ def test_export_writes_every_table(env, tmp_path):
     out = core.export(env.ctx, "csv", str(tmp_path / "out"))
     assert len(out["files"]) == len(core.TABLES) and out["rows"]["events"] == 1
     assert core.export(env.ctx, "json", str(tmp_path / "out"))["files"][0].endswith("ck-export.json")
+
+
+@pytest.mark.parametrize("fmt", ["csv", "json"])
+def test_export_since_keeps_only_rows_of_retained_snapshots(tmp_path, fmt):
+    import csv
+    import json
+
+    from compkeeper.demo import build_demo
+
+    ctx = build_demo(tmp_path)
+    full = core.export(ctx, fmt, str(tmp_path / "full"))
+    snapshots = ctx.store.db.execute("SELECT id, taken_utc FROM lb_snapshot ORDER BY taken_utc").fetchall()
+    since = snapshots[2]["taken_utc"][:10]
+    dest = tmp_path / "recent"
+    recent = core.export(ctx, fmt, str(dest), since=since)
+    assert full["rows"]["lb_snapshot"] == 4
+    assert recent["rows"]["lb_snapshot"] == 2
+    assert recent["rows"]["lb_row"] * 2 == full["rows"]["lb_row"] > 0
+    if fmt == "json":
+        rows = json.loads((dest / "ck-export.json").read_text())["lb_row"]
+    else:
+        with (dest / "lb_row.csv").open(newline="") as f:
+            rows = list(csv.DictReader(f))
+    assert {int(row["snapshot_id"]) for row in rows} == {s["id"] for s in snapshots[2:]}
+
+
+def test_export_since_includes_midnight(env, tmp_path):
+    env.clock["t"] = datetime(2027, 1, 1, tzinfo=UTC)
+    core.submit(env.ctx, env.csv(), "m", confirm=True)
+    for date, count in [("2027-01-01", 1), ("2027-01-02", 0)]:
+        result = core.export(env.ctx, "json", str(tmp_path), since=date)
+        assert result["rows"]["events"] == result["rows"]["submit_keys"] == count

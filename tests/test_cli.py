@@ -257,3 +257,11 @@ def test_failed_init_leaves_no_ck_folder(tmp_path, capsys):
     assert main(["init", "Example-Comp", "--dir", str(tmp_path)], adapter=FakeAdapter(joined=False)) == 3
     assert not (tmp_path / ".ck").exists() and not (tmp_path / "ck.toml").exists()
     assert "competitions/example-comp" in capsys.readouterr().err  # the name is lowercased like Kaggle's URLs
+
+
+def test_export_bad_since_matches_log(proj, capsys):
+    for command in ("log", "export"):
+        code, _, err = run(proj, capsys, command, "--since", "yesterday")
+        assert code == 2
+        assert "--since must be a UTC date like 2027-01-01" in err
+        assert f"ck {command} --since 2027-01-01" in err
