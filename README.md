@@ -1,18 +1,19 @@
 <!-- mcp-name: io.github.James-Liebel/compkeeper -->
 # compkeeper (`ck`)
 
+**Let your AI agent run your Kaggle competition without burning your submissions.**
+
+An agent with Kaggle access can spend a day's submissions in a minute, or send the same file twice. `ck` puts a guard in front of every submit (daily limit, reserved slots, no repeats, file checked first, plan before `--yes`) and keeps the leaderboard history Kaggle doesn't.
+
+```bash
+uvx compkeeper demo    # try it on invented data: no install, no Kaggle account, nothing sent
+```
+
 [![PyPI](https://img.shields.io/pypi/v/compkeeper)](https://pypi.org/project/compkeeper/)
 [![Python](https://img.shields.io/pypi/pyversions/compkeeper)](https://pypi.org/project/compkeeper/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![CI](https://github.com/James-Liebel/compkeeper/actions/workflows/ci.yml/badge.svg)](https://github.com/James-Liebel/compkeeper/actions/workflows/ci.yml)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.James--Liebel%2Fcompkeeper-6f42c1)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.James-Liebel/compkeeper)
-[![compkeeper on Glama](https://glama.ai/mcp/servers/James-Liebel/compkeeper/badges/score.svg)](https://glama.ai/mcp/servers/James-Liebel/compkeeper)
-[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-james-liebel-compkeeper-61bccb3e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-james-liebel-compkeeper-61bccb3e)
-[![Listed in Awesome MCP Servers](https://sagargupta.online/awesome-mcp-servers/badge.svg)](https://github.com/Sagargupta16/awesome-mcp-servers)
-
-**Let your AI agent run your Kaggle competition without burning your submissions.**
-
-If compkeeper saved you a wasted submission, a [star](https://github.com/James-Liebel/compkeeper) helps other Kagglers find it.
 
 ![ck demo: status, leaderboard history and a guarded submit on invented data](https://raw.githubusercontent.com/James-Liebel/compkeeper/main/docs/demo.gif)
 
@@ -102,6 +103,8 @@ ck fill: DRY RUN (nothing is sent without --yes). Slots usable now: 1 (3 of 5 us
 
 Next: ck init <your-competition>
 ```
+
+If compkeeper saved you a wasted submission, a [star](https://github.com/James-Liebel/compkeeper) helps other Kagglers find it.
 
 ## Is it safe?
 
@@ -561,6 +564,12 @@ to it. Next on the list:
 - writing to simulation competitions (ck reads their ratings today, but sending agents is not tested yet) See [ROADMAP.md](ROADMAP.md) for what's
 planned and what isn't. If you want something else, [open an issue](https://github.com/James-Liebel/compkeeper/issues/new/choose)
 and tell me what you were trying to do.
+
+## Listed on
+
+[![compkeeper on Glama](https://glama.ai/mcp/servers/James-Liebel/compkeeper/badges/score.svg)](https://glama.ai/mcp/servers/James-Liebel/compkeeper)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-james-liebel-compkeeper-61bccb3e/badge.svg)](https://www.tensorblock.co/mcp/servers/github-james-liebel-compkeeper-61bccb3e)
+[![Listed in Awesome MCP Servers](https://sagargupta.online/awesome-mcp-servers/badge.svg)](https://github.com/Sagargupta16/awesome-mcp-servers)
 
 ## Contributing
 
