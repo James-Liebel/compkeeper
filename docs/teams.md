@@ -1,6 +1,6 @@
 # Using CompKeeper with a Team
 
-When multiple teammates use the same Kaggle competition account, they share its daily submission limit. CompKeeper checks the current Kaggle submission count before submitting, helping the team avoid exceeding that limit.
+On a Kaggle team, every member has their own account, but the team shares one daily submission limit. CompKeeper checks the current Kaggle submission count before submitting, helping the team avoid exceeding that limit.
 
 ## Reserve submission slots
 
@@ -47,6 +47,22 @@ ck log --by alice
 ```
 
 Choose a consistent name for each teammate so their submissions are easy to identify.
+
+## Choose final submissions as a team
+
+Use `ck picks` to get suggestions for the team's final submissions:
+
+```bash
+ck picks
+```
+
+CompKeeper recommends:
+- The submission with the best mean score across repeat reads.
+- A hedge: a near-best submission whose predictions differ most from the best, when prediction comparisons are available.
+
+If repeat reads or prediction comparisons are unavailable, CompKeeper explains the alternative it uses.
+
+Kaggle does not provide an API for selecting final submissions. Find each suggested submission on the Kaggle submissions page and manually turn on **Use for Final Score**. Turn it off for submissions you do not want to include.
 
 ## Important: Local submission history
 
