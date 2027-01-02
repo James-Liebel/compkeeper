@@ -13,7 +13,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import SCHEMA, core
+from . import SCHEMA, core, pushqueue
 from . import kernels as kernels_mod
 from . import monitor as monitor_mod
 from .cli import make_context
@@ -58,10 +58,13 @@ CLI_COMMAND = {
     "get_monitor_state": "watch",  # `ck watch --state`: the saved state and alerts after a cursor
     "get_accelerator_quota": "quota",
     "list_notebook_runs": "kernels",
+    "list_push_queue": "queue list",
+    "add_to_push_queue": "queue add",
     "check_setup": "doctor",
 }
 
 # The names up to 0.3.0. Listed only when CK_MCP_LEGACY_NAMES=1, so old agent prompts keep working.
+# Tools added later have no old name.
 LEGACY_NAMES = {
     "status": "get_submission_budget",
     "profile": "get_competition_profile",
@@ -85,6 +88,7 @@ LEGACY_ENV = "CK_MCP_LEGACY_NAMES"
 # Hints for MCP clients, per tool: (title, read_only, talks_to_kaggle).
 # Only submit_predictions changes anything on Kaggle, and it is marked destructive because a sent
 # submission uses a daily slot that can't be given back. The other writers only add to the local history in .ck/.
+# add_to_push_queue only adds a local job: a person's `ck queue run --yes` does the pushing, never a tool.
 # submit_predictions is idempotent: the same content is never sent twice unless again=true.
 HINTS = {
     "get_submission_budget": ("Submission budget today", True, True),
@@ -102,6 +106,8 @@ HINTS = {
     "get_monitor_state": ("What changed and what's allowed now", False, True),
     "get_accelerator_quota": ("GPU and TPU hours left", True, True),
     "list_notebook_runs": ("Notebook runs: status, logs, outputs", False, True),
+    "list_push_queue": ("Notebook push queue", True, False),
+    "add_to_push_queue": ("Queue a notebook folder to push", False, False),
     "check_setup": ("Check the setup", True, True),
 }
 DESTRUCTIVE = {"submit_predictions"}
@@ -111,6 +117,7 @@ NOT_IDEMPOTENT = {
     "get_daily_recap",
     "get_monitor_state",
     "list_notebook_runs",
+    "add_to_push_queue",
 }  # each call adds to the local history (and may report new things)
 
 RETURNS = (
@@ -512,6 +519,54 @@ def build_tools(root: Path, adapter=None) -> dict:
 
         return run("kernels", go)
 
+    def list_push_queue(
+        limit: Annotated[
+            int, Field(description="How many jobs to return (default 30), waiting ones first.", ge=1)
+        ] = 30,
+    ) -> dict:
+        """The notebook push queue (`ck queue`): folders waiting to be pushed, runs on Kaggle, and where each
+        finished run's log and outputs were saved. Reads the local queue only; makes no Kaggle call.
+
+        Use it to see what a person's `ck queue run --yes` will push next and what it already did. For live run
+        status use list_notebook_runs. Each job: id, ref, state (waiting, pushing, pushed, ended, failed),
+        accelerator (gpu, tpu, cpu), priority, version, kaggle_status, result (complete, error, cancelled, missing),
+        fetched_dir, note (why it waits or failed), folder, copy. Also: counts per state, holds (accelerators Kaggle
+        said were full, with until), runner_last_pass_utc (null: no runner has pushed yet).
+        {RETURNS}
+        Example: list_push_queue() -> {"jobs": [{"id": 3, "ref": "alice/train", "state": "waiting", ...}], ...}"""
+        return run("queue list", lambda c: pushqueue.listing(c, limit))
+
+    def add_to_push_queue(
+        folder: Annotated[
+            str,
+            Field(
+                description="Notebook folder with kernel-metadata.json (id, code_file, language, kernel_type), "
+                "inside the project folder; relative paths start there."
+            ),
+        ],
+        priority: Annotated[int, Field(description="Higher is pushed first among waiting jobs (default 0).")] = 0,
+        accelerator: Annotated[
+            str,
+            Field(
+                description="gpu, tpu or none: the session cap the run counts against. Empty (default): read it "
+                "from kernel-metadata.json. It must agree with the metadata."
+            ),
+        ] = "",
+        by: Annotated[str, Field(description="Your name for the log, e.g. 'agent-1' (default 'agent').")] = "agent",
+    ) -> dict:
+        """Add a notebook folder to the push queue. Changes nothing on Kaggle: ck checks the folder and copies
+        kernel-metadata.json and the code file into .ck/queue/<id>/, and the person's `ck queue run --yes` pushes
+        that copy when a session slot for its accelerator is free, then fetches the outputs when the run ends.
+
+        Use it instead of `kaggle kernels push` when GPU or TPU sessions are busy. Tell the person to start (or keep)
+        `ck queue run --yes` running; there is no tool that pushes. Later edits to the folder don't change a queued
+        job. Folders outside the project or inside ~/.kaggle are refused.
+        Fields: job (id, ref, state, accelerator, priority, folder, copy, ...), ahead (waiting jobs for the same
+        accelerator that go first).
+        {RETURNS}
+        Example: add_to_push_queue(folder="notebooks/train-fold0", priority=5) -> {"job": {"id": 4, ...}, "ahead": 1}"""
+        return run("queue add", lambda c: pushqueue.add(c, folder, priority, accelerator or None, by, from_cli=False))
+
     def check_setup() -> dict:
         """Check the setup: packages, ck.toml, Kaggle login, joined and rules accepted, user.toml, the timer
         (ck service), the state folder and the clock. Reads Kaggle at most once. Changes nothing.
@@ -548,6 +603,8 @@ def build_tools(root: Path, adapter=None) -> dict:
         get_monitor_state,
         get_accelerator_quota,
         list_notebook_runs,
+        list_push_queue,
+        add_to_push_queue,
         check_setup,
     )
     for fn in tools:

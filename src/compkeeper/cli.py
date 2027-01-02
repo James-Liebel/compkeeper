@@ -10,7 +10,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import SCHEMA, __version__, core, monitor, render, service
+from . import SCHEMA, __version__, core, monitor, pushqueue, render, service
 from . import kernels as kernels_mod
 from .adapter import KaggleAdapter, OfflineAdapter
 from .config import Config, check_slug, load, write_default
@@ -125,6 +125,30 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("ref", nargs="?", help="owner/notebook, optionally /vN (track, untrack, fetch, history)")
     sp.add_argument("--no-check", action="store_true", help="list: show what ck saved, without asking Kaggle")
     sp.add_argument("--status", help="list: show only these statuses, e.g. queued,running")
+    sp = add(
+        "queue",
+        "Push notebook folders one by one as GPU/TPU session slots free up; outputs fetched when each run ends",
+        epilog=QUEUE_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    sp.add_argument("action", nargs="?", default="list", choices=["list", "add", "remove", "run"])
+    sp.add_argument("target", nargs="*", help="add: notebook folder(s) with kernel-metadata.json; remove: job id(s)")
+    sp.add_argument("--priority", type=int, default=0, help="add: higher goes first (default 0)")
+    sp.add_argument(
+        "--accelerator",
+        choices=["gpu", "tpu", "none"],
+        help="add: the session cap it counts against (default: metadata)",
+    )
+    sp.add_argument("--by", default=os.environ.get("CK_BY", "cli"), help="add: who queued it (logged); default 'cli'")
+    sp.add_argument("--allow-outside", action="store_true", help="add: allow a folder outside the project folder")
+    sp.add_argument("--yes", action="store_true", help="run: really push (without it: one dry-run pass)")
+    sp.add_argument("--once", action="store_true", help="run: one pass, then exit (for ck service, cron and agents)")
+    sp.add_argument("--interval", type=int, help="run: seconds between passes (default 600, min 60)")
+    sp.add_argument("--max-gpu", type=int, help="run: GPU sessions at once (default: learned cap or user.toml)")
+    sp.add_argument("--max-tpu", type=int, help="run: TPU sessions at once (default: learned cap or user.toml)")
+    sp.add_argument("--max-cpu", type=int, help="run: CPU sessions at once (default: no limit of ck's own)")
+    sp.add_argument("--quiet", action="store_true", help="run: no desktop or webhook messages, only the terminal")
+    sp.add_argument("-n", type=int, default=30, help="list: how many jobs to show (default 30)")
     sp = add("doctor", "Check the install, login, joined rules, settings, timer and clock; each with its fix")
     sp.add_argument("--save", action="store_true", help="create user.toml from the template if it doesn't exist")
     sp = add("service", "Run ck watch --once on a timer with your system's scheduler (user scope; plan first)")
@@ -136,6 +160,54 @@ def build_parser() -> argparse.ArgumentParser:
     add("demo", "Try compkeeper on invented sample data (no Kaggle account needed)")
     add("mcp", "Run the MCP server so an AI agent can use ck")
     return p
+
+
+QUEUE_HELP = """\
+examples:
+  ck queue add notebooks/train-fold0 --priority 5     copy the folder's notebook into the queue
+  ck queue add notebooks/tpu-run --accelerator tpu
+  ck queue list                                       what waits, what runs, where outputs went
+  ck queue run                                        one dry-run pass: shows what it would push
+  ck queue run --yes                                  push as slots free up; Ctrl-C stops, state is saved
+  ck queue run --yes --once                           one pass (for ck service or cron)
+  ck queue remove 3
+
+A queued run counts against the session cap of its accelerator (queued runs hold a slot too). Caps come from
+--max-gpu/--max-tpu, else the number in Kaggle's "Maximum batch ... session count" message, else user.toml
+([account] gpu_sessions, tpu_sessions). If Kaggle still refuses a push because sessions are full, the job waits
+and is tried again later. When a run ends, its log and outputs ([kernels] fetch) land in
+.ck/kernels/<owner>__<notebook>/v<N>/. ck never cancels or deletes a run and never submits from the queue.
+"""
+
+
+def _queue_run(ctx: core.Context, a) -> dict:
+    """`ck queue run`: print each pass as it happens (with --yes); without --yes, one dry-run pass."""
+    tz = ctx.cfg.display_tz
+
+    def report(d: dict) -> None:
+        if a.yes and not a.json:
+            print(render.queue_pass(d, tz), flush=True)
+
+    limits = pushqueue.caps(ctx, a.max_gpu, a.max_tpu, a.max_cpu)
+    return pushqueue.run(ctx, a.yes, a.once, a.interval, limits, report, quiet=a.quiet)
+
+
+def _queue_ids(a) -> list[int]:
+    try:
+        return [int(x) for x in a.target]
+    except ValueError:
+        raise UsageError("ck queue remove takes job numbers.", "See them with: ck queue list") from None
+
+
+def _queue_add(ctx: core.Context, a) -> dict:
+    jobs = [
+        pushqueue.add(ctx, f, a.priority, a.accelerator, a.by, from_cli=True, allow_outside=a.allow_outside)
+        for f in a.target
+    ]
+    return jobs[0] if len(jobs) == 1 else {"jobs": jobs}
+
+
+_QUEUE_EXAMPLES = {"add": "ck queue add notebooks/train-fold0", "remove": "ck queue remove 3"}
 
 
 def _out(args, command: str, data: dict, text: str, tz: str = "UTC") -> None:
@@ -215,6 +287,15 @@ COMMANDS = {
     "kernels untrack": (lambda ctx, a: kernels_mod.untrack(ctx, a.ref), render.kernels_untrack),
     "kernels fetch": (lambda ctx, a: kernels_mod.fetch(ctx, a.ref), render.kernels_fetch),
     "kernels history": (lambda ctx, a: kernels_mod.history(ctx, a.ref), render.kernels_history),
+    "queue list": (lambda ctx, a: pushqueue.listing(ctx, a.n), render.queue_list),
+    "queue add": (
+        _queue_add,
+        lambda d, tz: (
+            "\n\n".join(render.queue_add(j, tz) for j in d["jobs"]) if "jobs" in d else render.queue_add(d, tz)
+        ),
+    ),
+    "queue remove": (lambda ctx, a: pushqueue.remove(ctx, _queue_ids(a)), render.queue_remove),
+    "queue run": (_queue_run, render.queue_run),
 }
 
 
@@ -237,7 +318,12 @@ def run(args, adapter=None) -> int:
     if cmd == "doctor":
         return _doctor(args, adapter)
 
-    name = f"{cmd} {args.action}" if cmd in ("lb", "service") else cmd
+    name = f"{cmd} {args.action}" if cmd in ("lb", "service", "queue") else cmd
+    if cmd == "queue" and args.action in ("add", "remove") and not args.target:
+        what = "a notebook folder" if args.action == "add" else "a job number"
+        raise UsageError(f"ck queue {args.action} needs {what}.", f"Example: {_QUEUE_EXAMPLES[args.action]}")
+    if cmd == "queue" and args.action in ("list", "run") and args.target:
+        raise UsageError(f"ck queue {args.action} takes no folder or job number.", "Run: ck queue --help")
     if cmd == "kernels" and args.action != "list":
         if args.status is not None:
             raise UsageError("--status is only for listing notebook runs.", "Try: ck kernels --status queued,running")

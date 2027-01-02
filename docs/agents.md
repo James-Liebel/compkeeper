@@ -42,6 +42,8 @@ Other clients: see the MCP section of the [README](../README.md#use-with-claude-
    `ck service` keeps the state fresh, it makes no Kaggle call. `allowed_now` says whether a submit or a GPU run is
    OK right now, and why not.
 4. `list_notebook_runs` with `track="owner/notebook"` after pushing a version; it says when the run ends and where the log is.
+   If GPU or TPU sessions are busy, `add_to_push_queue` queues the notebook folder instead, and the person's
+   `ck queue run --yes` pushes it when a slot frees. `list_push_queue` shows what waits and where outputs went.
 5. `suggest_final_picks` near the deadline. Kaggle has no API to select final submissions, so the person clicks.
 
 On any error, read `error.id` and do `error.fix`. The ids and the Kaggle messages behind them:

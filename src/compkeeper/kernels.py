@@ -7,7 +7,8 @@ notebooks that ran in the last day. Each check reads the status of the versions 
 When one ends, ck fetches its log and the outputs you asked for into .ck/kernels/<owner>__<slug>/v<N>/, scans the
 log for errors and secrets, and keeps a row per version: the version history Kaggle doesn't keep.
 
-ck never cancels, deletes, restarts or pushes a notebook. Reads only, plus local files.
+This module never cancels, deletes, restarts or pushes a notebook. Reads only, plus local files. (Pushing lives in
+pushqueue.py, behind `ck queue run --yes`; nothing in ck cancels or deletes a run.)
 """
 
 from __future__ import annotations
@@ -143,7 +144,7 @@ def check(ctx: Context) -> dict:
             info = ctx.adapter.kernel_info(ref)
             if info:
                 sets["accelerator"] = info.accelerator
-        seen_active = row["status"] in ("queued", "running") or row["how"] == "track"
+        seen_active = row["status"] in ("queued", "running") or row["how"] in ("track", "queue")
         if status == "queued":
             if not row["queued_since_utc"]:
                 sets["queued_since_utc"] = iso(now)

@@ -37,6 +37,8 @@ If `ck` isn't on PATH (Windows Application Control blocks it sometimes), use `py
 5. Notebook runs: `ck kernels track owner/notebook` after you push a version, then `ck kernels --json`. When a run
    ends ck saves its log (secrets masked) and outputs under `.ck/kernels/`. ck never cancels or deletes a run.
 6. `ck quota --json` before a GPU or TPU push: hours left after running sessions and the person's reserve.
+   When sessions are busy, `ck queue add <notebook-folder> --json` queues the folder instead; the person's
+   `ck queue run --yes` pushes it when a slot frees and fetches its outputs. `ck queue list --json` shows the queue.
 7. `ck lb snap` daily, then `ck lb history --top 10 --json`: rank, score and gap over time.
 8. Near the deadline, `ck picks --json`: suggested final picks and `how_to_select`. Kaggle has no API for choosing
    them, so pass the instructions to the person; never say the picks were made.

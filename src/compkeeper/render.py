@@ -581,3 +581,98 @@ def doctor(d: dict, tz: str) -> str:
     summary = {"ok": "All good.", "warn": "Works, with the warnings above.", "fail": "Fix the FAIL lines first."}
     lines.append(summary[d["status"]])
     return "\n".join(lines)
+
+
+def _queue_line(j: dict) -> str:
+    state = j["state"]
+    if state == "pushed" and j.get("kaggle_status"):
+        state = j["kaggle_status"]
+    elif state == "ended":
+        state = j["result"] or "ended"
+    name = f"{j['ref']}" + (f" v{j['version']}" if j["version"] else "")
+    prio = str(j["priority"]) if j["priority"] else "-"
+    tail = j.get("fetched_dir") or j.get("note") or ""
+    return f"{j['id']:<5}{name:<40}{state:<10}{j['accelerator']:<5}{prio:<6}{tail}"
+
+
+def queue_list(d: dict, tz: str) -> str:
+    """`ck queue list`."""
+    if not d["jobs"]:
+        return "The push queue is empty. Add a notebook folder with: ck queue add <folder>"
+    lines = [f"{'id':<5}{'notebook':<40}{'state':<10}{'acc':<5}{'prio':<6}outputs / note"]
+    lines += [_queue_line(j) for j in d["jobs"]]
+    c = d["counts"]
+    lines.append(
+        f"{c['waiting']} waiting, {c['pushing'] + c['pushed']} on Kaggle, {c['ended']} ended, {c['failed']} failed."
+    )
+    if len(d["jobs"]) < d["total"]:
+        lines.append(f"({len(d['jobs'])} of {d['total']} shown)")
+    for acc, h in d["holds"].items():
+        lines.append(f"{acc.upper()} on hold until {show(parse_iso(h['until']), tz)}: {h['why']}")
+    if d["runner_last_pass_utc"]:
+        lines.append(f"Last push pass: {show(parse_iso(d['runner_last_pass_utc']), tz)}")
+    elif d["counts"]["waiting"]:
+        lines.append("Start pushing with: ck queue run --yes   (without --yes it only shows the plan)")
+    return "\n".join(lines)
+
+
+def queue_add(d: dict, tz: str) -> str:
+    j = d["job"]
+    where = "first in line" if not d["ahead"] else f"{d['ahead']} {j['accelerator'].upper()} job(s) ahead"
+    return (
+        f"Queued job {j['id']}: {j['ref']} ({j['accelerator'].upper()}, priority {j['priority']}, {where}).\n"
+        f"ck pushes its copy in {j['copy']}; later edits to {j['folder']} don't change it.\n"
+        "Push with: ck queue run --yes"
+    )
+
+
+def queue_remove(d: dict, tz: str) -> str:
+    lines = [f"Removed job {r['id']} ({r['ref']}, was {r['state']})." for r in d["removed"]]
+    return "\n".join(lines + d["notes"])
+
+
+def queue_pass(d: dict, tz: str) -> str:
+    """One `ck queue run` pass."""
+    if "error" in d:
+        return f"{d['error']['message']} Next pass in {human_delta(d['next_pass_s'])}."
+    lines = [show_alert(a, tz) for a in d["alerts"]]
+    for e in d["ended"]:
+        if e["result"] == "held":
+            lines.append(f"Job {e['id']} ({e['ref']}): Kaggle didn't start it (sessions full); it waits again.")
+    for s in d["settled"]:
+        lines.append(f"Job {s['id']} ({s['ref']}): unclear push settled, now {s['result']}.")
+    for p in d["pushed"]:
+        lines.append(f"Pushed job {p['id']}: {p['ref']} v{p['version']} ({p['accelerator'].upper()}).")
+    for p in d["would_push"]:
+        lines.append(f"Would push job {p['id']}: {p['ref']} ({p['accelerator'].upper()}).")
+    for f in d["failed"]:
+        lines.append(f"Job {f['id']} ({f['ref']}) failed: {f['why']}")
+    seen = set()
+    for h in d["held"]:
+        if h["accelerator"] not in seen:
+            seen.add(h["accelerator"])
+            n = sum(1 for x in d["held"] if x["accelerator"] == h["accelerator"])
+            lines.append(f"Waiting ({n} {h['accelerator'].upper()}): {h['why']}")
+    busy = [
+        f"{acc.upper()} {s['active']}/{s['cap']}" if s["cap"] is not None else f"{acc.upper()} {s['active']}"
+        for acc, s in d["sessions"].items()
+        if s["active"] or acc != "cpu"
+    ]
+    status = f"Sessions: {', '.join(busy)}. Queue: {d['waiting']} waiting, {d['active']} on Kaggle."
+    if d["dry_run"]:
+        status += " Dry run: nothing was pushed. Add --yes to push."
+    elif d.get("next_pass_s"):
+        status += f" Next pass in {human_delta(d['next_pass_s'])}."
+    lines.append(f"{show(parse_iso(d['checked_utc']), tz)}  {status}")
+    return "\n".join(lines)
+
+
+def queue_run(d: dict, tz: str) -> str:
+    """The summary when `ck queue run` ends (each pass was already printed)."""
+    if d["dry_run"]:
+        return queue_pass(d["last"], tz) if d["last"] else ""
+    ended = [e for e in d["ended"] if e["result"] != "held"]
+    head = "Stopped. The queue is saved; run ck queue run --yes again to carry on." if d["stopped"] else "Queue done."
+    if not d["stopped"] and (d["waiting"] or d["active"]):
+        head = f"After {d['passes']} pass(es): {d['waiting']} waiting, {d['active']} on Kaggle."
+    return f"{head} Pushed {len(d['pushed'])}, ended {len(ended)}, failed {len(d['failed'])}."

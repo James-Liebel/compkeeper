@@ -4,6 +4,16 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+- New `ck queue`: a local push queue for notebooks. `ck queue add <folder> [--priority N] [--accelerator gpu|tpu|none]`
+  copies a notebook folder's `kernel-metadata.json` and code file into the queue; `ck queue run --yes` pushes the
+  next job whenever its accelerator has a free batch session (`--max-gpu`, `--max-tpu`, else the cap from Kaggle's
+  own message, else user.toml), and fetches each run's log and outputs when it ends. A push Kaggle refuses because
+  sessions are full waits and is tried again; an unclear push is settled by looking for the new version. Without
+  `--yes` it does one dry-run pass. State lives in `.ck/state.db` (migration 5), so the runner can be stopped and
+  restarted. `ck queue list` and `ck queue remove` manage jobs. ck still never cancels or deletes a run.
+- MCP: `list_push_queue` and `add_to_push_queue` (local only; no tool pushes).
+- New error ids: `notebook.folder` (a folder that can't be queued) and `usage.queue_running` (a second runner).
+
 ## 0.5.0 (2027-01-01)
 
 New filters for long histories; nothing changes unless you use the new flags.

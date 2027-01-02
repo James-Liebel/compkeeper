@@ -103,7 +103,7 @@ def test_migration_4_upgrades_a_0_2_database(tmp_path):
     db.commit()
     db.close()
     s = Store(path)
-    assert s.version() == 4
+    assert s.version() == len(MIGRATIONS)
     assert s.db.execute("SELECT gpu_reserved_h FROM quota_snapshot").fetchone()[0] is None
     s.put_state("k", {"a": 1}, "now")
     assert s.get_state("k") == {"a": 1}

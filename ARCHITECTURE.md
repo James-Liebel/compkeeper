@@ -32,6 +32,7 @@ compkeeper is about 4,500 lines of plain Python. There are three front ends (the
 | `userconf.py` | Every setting besides the top of ck.toml (`SPECS`), user.toml in the platform config folder, and `resolve()`: flag > ck.toml > user.toml > default, with the strictest value winning for quota reserves and the personal daily cap. |
 | `monitor.py` | One check over submissions, notebook runs, quota and deadlines (`check`), notifications with quiet hours (`deliver`), the `ck watch` loop (`run`) and the cached view agents read (`view`, `allowed_now`). |
 | `kernels.py` | `ck kernels`: tracking notebook versions, discovery of recent runs, fetching logs and outputs when a run ends, version history. Read-only on Kaggle. |
+| `pushqueue.py` | `ck queue`: notebook folders waiting to be pushed (`push_queue` table, copies in `.ck/queue/<id>/`), session counting per accelerator, the push with its hold and unclear-answer handling, and the `ck queue run` loop. Its pushed versions are tracked through `kernels.py`, which fetches their outputs. The only caller of `Adapter.push_kernel`. |
 | `scan.py` | Pure functions over a notebook log: decode Kaggle's JSON lines, find error lines, find and mask secrets. |
 | `service.py` | `ck service`: the Task Scheduler XML, launchd plist or systemd units for `ck watch --once`. The runner is injectable so tests never touch a real scheduler. |
 | `doctor.py` | `ck doctor`: setup checks, each with a status and a fix. |

@@ -35,6 +35,8 @@ TOOLS = {
     "get_monitor_state",
     "get_accelerator_quota",
     "list_notebook_runs",
+    "list_push_queue",
+    "add_to_push_queue",
     "check_setup",
 }
 
