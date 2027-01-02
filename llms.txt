@@ -29,6 +29,7 @@
 - "Kaggle notebook stuck on Queued": `ck kernels` shows how long ([page](docs/errors/notebook-stuck-queued.md)).
 - "Maximum batch GPU session count reached": `ck kernels` lists what holds your sessions ([page](docs/errors/maximum-batch-gpu-session-count.md)).
 - "Download a Kaggle notebook's log and outputs when it ends": tracked runs are fetched into `.ck/kernels/`.
+- "Push the next Kaggle notebook when a GPU/TPU slot frees": `ck queue add <folder>`, then `ck queue run --yes`.
 - "Is lower better in this Kaggle competition / which sample file / how many final picks": `ck profile`.
 - "Tell me when my Kaggle submission is scored": `ck watch` (desktop or Discord/Slack webhook optional).
 - "Run a Kaggle check every 10 minutes in the background": `ck service install --yes`.

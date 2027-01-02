@@ -241,7 +241,7 @@ def test_tool_names_follow_one_scheme(monkeypatch):
     from compkeeper.mcp_server import CLI_COMMAND
 
     monkeypatch.delenv("CK_MCP_LEGACY_NAMES", raising=False)
-    verbs = {"get", "list", "save", "check", "preview", "submit", "fetch", "suggest"}
+    verbs = {"get", "list", "save", "check", "preview", "submit", "fetch", "suggest", "add"}
     names = [t["name"] for t in _listed_tools()]
     assert sorted(names) == sorted(CLI_COMMAND)
     for name in names:
@@ -253,7 +253,7 @@ def test_tool_names_follow_one_scheme(monkeypatch):
 def test_legacy_names_are_listed_only_with_the_env_var(monkeypatch, env):
     from compkeeper.mcp_server import CLI_COMMAND, LEGACY_NAMES
 
-    assert set(LEGACY_NAMES.values()) == set(CLI_COMMAND)
+    assert set(LEGACY_NAMES.values()) <= set(CLI_COMMAND)  # tools added after 0.3.0 have no old name
     monkeypatch.delenv("CK_MCP_LEGACY_NAMES", raising=False)
     assert not set(LEGACY_NAMES) & {t["name"] for t in _listed_tools()}
     monkeypatch.setenv("CK_MCP_LEGACY_NAMES", "0")

@@ -109,7 +109,41 @@ def _m4(db: sqlite3.Connection) -> None:
     )
 
 
-MIGRATIONS = [_m1, _m2, _m3, _m4]  # index + 1 == schema version. Never edit one that has shipped; append a new one.
+def _m5(db: sqlite3.Connection) -> None:
+    # 0.6.0, `ck queue`: notebook folders waiting to be pushed when a session slot frees. One row per job.
+    db.executescript(
+        """
+        CREATE TABLE push_queue (
+            id INTEGER PRIMARY KEY,
+            ref TEXT NOT NULL,              -- owner/slug, the id in kernel-metadata.json
+            source TEXT NOT NULL,           -- the folder you added (ck pushes its copy in .ck/queue/<id>/)
+            digest TEXT NOT NULL,           -- short hash of the copied metadata and code file
+            accelerator TEXT NOT NULL,      -- gpu | tpu | cpu: the session cap the run counts against
+            priority INTEGER NOT NULL DEFAULT 0,
+            state TEXT NOT NULL,            -- waiting | pushing | pushed | ended | failed
+            added_utc TEXT NOT NULL,
+            added_by TEXT,
+            version_before INTEGER,         -- newest version before the push, to settle an unclear push
+            pushed_utc TEXT,
+            version INTEGER,
+            ended_utc TEXT,
+            result TEXT,                    -- how the run ended: complete | error | cancelled | missing
+            holds INTEGER NOT NULL DEFAULT 0,
+            unclear INTEGER NOT NULL DEFAULT 0,  -- pushes that got no clear answer and no new version
+            note TEXT,
+            updated_utc TEXT NOT NULL
+        );
+        """
+    )
+
+
+MIGRATIONS = [
+    _m1,
+    _m2,
+    _m3,
+    _m4,
+    _m5,
+]  # index + 1 == schema version. Never edit one that has shipped; append a new one.
 
 
 class Store:

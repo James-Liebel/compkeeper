@@ -158,6 +158,16 @@ class KernelOutput:
     files: list[OutputFile] = field(default_factory=list)
 
 
+@dataclass
+class PushResult:
+    """Kaggle's answer to a notebook push. `error` set: Kaggle answered but saved nothing."""
+
+    ref: str  # owner/slug as Kaggle saved it ("" if it didn't say)
+    version: int  # the new version number (0 if Kaggle didn't say)
+    url: str = ""
+    error: str = ""
+
+
 def accelerator_of(machine_shape: str | None, gpu: bool = False, tpu: bool = False) -> str:
     """gpu, tpu or cpu from a notebook's settings (machine_shape such as NvidiaTeslaT4 or TpuV5E8 wins)."""
     shape = (machine_shape or "").lower()
@@ -186,6 +196,7 @@ class Adapter(Protocol):
     def my_kernels(self, limit: int = 20) -> list[KernelInfo]: ...
     def kernel_output(self, ref: str, version: int) -> KernelOutput: ...
     def download(self, url: str, dest: Path, max_bytes: int) -> int: ...
+    def push_kernel(self, folder: Path) -> PushResult: ...
 
 
 def _score(text) -> float | None:
@@ -635,6 +646,18 @@ class KaggleAdapter:
             raise
         return _ref_or_raise(resp)
 
+    def push_kernel(self, folder: Path) -> PushResult:
+        """Save and run a new version of the notebook in `folder` (kernel-metadata.json and its code file), like
+        `kaggle kernels push`. Only `ck queue run --yes` calls it. Never retried: a retry could start two runs."""
+        api = self._client()
+        resp = self._call_once(api.kernels_push, str(folder))
+        return PushResult(
+            ref=str(getattr(resp, "ref", "") or ""),
+            version=int(getattr(resp, "version_number", 0) or 0),
+            url=str(getattr(resp, "url", "") or ""),
+            error=str(getattr(resp, "error", "") or ""),
+        )
+
     def _call_once(self, func, *args):
         """Writes are never retried automatically: a retry could double-submit."""
         saved, self.retries = self.retries, 0
@@ -817,6 +840,10 @@ class FakeAdapter:
         self.mine: list[KernelInfo] = []  # what my_kernels lists
         self.calls: list[str] = []  # every read and write by name, so tests can count Kaggle calls
         self.downloaded: list[str] = []
+        self.pushed: list[dict] = []  # every notebook push Kaggle accepted: {"ref", "version", "folder"}
+        self.push_error: Exception | None = None  # the next push raises this (nothing is saved)
+        self.push_refusal = ""  # the next push gets this as Kaggle's error answer (nothing is saved)
+        self.lose_reply_after_push: Exception | None = None  # Kaggle saved the push, but the answer never arrived
 
     @classmethod
     def from_fixture(cls, path) -> FakeAdapter:
@@ -1000,6 +1027,32 @@ class FakeAdapter:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
         return len(data)
+
+    def push_kernel(self, folder: Path) -> PushResult:
+        import json
+
+        self.calls.append("push_kernel")
+        if self.push_error is not None:
+            err, self.push_error = self.push_error, None
+            raise err
+        if self.push_refusal:
+            text, self.push_refusal = self.push_refusal, ""
+            return PushResult("", 0, "", text)
+        meta = json.loads((Path(folder) / "kernel-metadata.json").read_text(encoding="utf-8-sig"))
+        ref = str(meta["id"]).lower()
+        version = max([v for (r, v) in self.runs if r == ref], default=0) + 1
+
+        def on(key):
+            return str(meta.get(key, "")).lower() == "true"
+
+        self.add_run(
+            ref, version, "queued", accelerator_of(meta.get("machine_shape"), on("enable_gpu"), on("enable_tpu"))
+        )
+        self.pushed.append({"ref": ref, "version": version, "folder": str(folder)})
+        if self.lose_reply_after_push is not None:
+            err, self.lose_reply_after_push = self.lose_reply_after_push, None
+            raise err
+        return PushResult(ref, version, f"https://www.kaggle.com/code/{ref}")
 
 
 class OfflineAdapter:

@@ -119,7 +119,8 @@ Read [SAFETY.md](SAFETY.md) for the plain-language version. In short:
   file is checked against the competition's sample submission and must be inside your project folder, only one ck can
   submit at a time, and every submit is logged in `.ck/state.db`.
 - You stay in control: `reserve = N` keeps N slots free for you; `allow_submit = false` makes ck read-only. ck
-  never cancels, deletes or pushes a notebook, and `ck service` only shows its plan until you add `--yes`.
+  never cancels or deletes a notebook, pushes one only from your own queue while `ck queue run --yes` runs, and
+  `ck service` only shows its plan until you add `--yes`.
 - It is small and readable: about 7,500 lines of Python, standard library plus the `kaggle` and `mcp` packages (`pip install compkeeper` includes the MCP server).
 - Releases are built by GitHub Actions and published with PyPI Trusted Publishing and build provenance.
 
@@ -235,6 +236,8 @@ Tools, and the `ck` command each one matches:
 | `fetch_submission_results` | `ck watch --once` | Asks Kaggle now for new scores of your submissions |
 | `list_submissions` | `ck subs` | Your submissions and scores |
 | `list_notebook_runs` | `ck kernels` | Notebook runs, their logs and outputs |
+| `list_push_queue` | `ck queue list` | Notebook folders waiting to be pushed, and where finished runs' outputs went |
+| `add_to_push_queue` | `ck queue add` | Queues a notebook folder; a person's `ck queue run --yes` pushes it |
 | `get_accelerator_quota` | `ck quota` | GPU and TPU hours left this week |
 | `check_submission_file` | `ck check` | Checks a file against the sample submission |
 | `submit_predictions` | `ck submit` | Plan, then submit with `confirm=true` |
@@ -246,7 +249,8 @@ Tools, and the `ck` command each one matches:
 | `check_setup` | `ck doctor` | Each setup check with its fix |
 
 `submit_predictions` returns a plan unless the agent passes `confirm=true`; then it submits on its own, with the same
-guards as the CLI. It is the only tool that changes anything on Kaggle. `fetch_submission_results` checks once and
+guards as the CLI. It is the only tool that changes anything on Kaggle. `add_to_push_queue` only adds a local job;
+no tool pushes a notebook. `fetch_submission_results` checks once and
 returns; it never waits or notifies.
 
 The tools had shorter names up to 0.3.0 (`status`, `subs`, `lb_snap`, `monitor` and so on). If an agent prompt or
@@ -306,6 +310,7 @@ usually haven't joined the competition or accepted its rules yet: do that on the
 | `ck profile [--refresh]` | the competition's rules as ck sees them, where each came from, how to correct one | no |
 | `ck watch [--once\|--forever\|--state]` | follows scores, notebook runs, quota and deadlines; `--state` prints the saved state | no |
 | `ck kernels [track\|untrack\|fetch\|history]` | your notebook runs; logs and outputs fetched when they end | no |
+| [`ck queue [add\|remove\|run]`](#pushing-notebooks-when-a-slot-frees-ck-queue) | pushes queued notebook folders as GPU/TPU session slots free up, fetches outputs when each run ends | only `run --yes` (pushes notebook versions) |
 | `ck quota` | GPU and TPU hours left this week, after running sessions and your reserve | no |
 | `ck service install\|uninstall\|status [--yes]` | runs `ck watch --once` on a timer (user scope) | no |
 | `ck doctor [--save]` | checks the install, login, joined rules, settings and timer | no |
@@ -480,6 +485,45 @@ quiet_hours = "23:00-07:00"   # your computer's own time; held, then sent as one
 
 The webhook address works like a password: ck never prints or logs it, so keep it out of public repos. `--quiet`
 skips notifications for one run.
+
+### Pushing notebooks when a slot frees (`ck queue`)
+
+Kaggle runs only a few batch sessions per account at once, per accelerator, and a queued run holds a slot too (TPU
+is usually one or two). `ck queue` waits for a free slot so you don't have to: add notebook folders (each with a
+`kernel-metadata.json`, as for `kaggle kernels push`), then leave `ck queue run --yes` running.
+
+```text
+$ ck queue add notebooks/tpu-fold0 --priority 5
+Queued job 1: alice/tpu-fold0 (TPU, priority 5, first in line).
+$ ck queue add notebooks/tpu-fold1
+Queued job 2: alice/tpu-fold1 (TPU, priority 0, 1 TPU job(s) ahead).
+$ ck queue run --yes --max-tpu 1
+Pushed job 1: alice/tpu-fold0 v7 (TPU).
+Waiting (1 TPU): All 1 TPU session(s) busy (queued runs count).
+2027-01-02 10:00 UTC  Sessions: GPU 0/2, TPU 1/1. Queue: 1 waiting, 1 on Kaggle. Next pass in 0h 10m.
+...
+2027-01-02 13:20 UTC  Finished: alice/tpu-fold0 v7 after about 3h 10m. Log and outputs: .ck/kernels/alice__tpu-fold0/v7
+Pushed job 2: alice/tpu-fold1 v3 (TPU).
+2027-01-02 13:20 UTC  Sessions: GPU 0/2, TPU 1/1. Queue: 0 waiting, 1 on Kaggle. Next pass in 0h 10m.
+```
+
+- Each pass (every 10 minutes; `--interval`) checks the runs it pushed, counts busy sessions per accelerator and
+  pushes the next waiting job, highest `--priority` first, when there is room. Without `--yes` it does one pass and
+  only shows what it would push; `--once` does one real pass (for `ck service` or cron).
+- The cap per accelerator is `--max-gpu` / `--max-tpu`, else the number in Kaggle's "Maximum batch ... session count"
+  message once ck has seen it, else `gpu_sessions` / `tpu_sessions` in user.toml. If Kaggle still refuses a push
+  because sessions are full, the job waits and is tried again later; that isn't a failure. GPU and TPU jobs also
+  wait while your usable quota hours (after your reserve) are zero.
+- `ck queue add` copies `kernel-metadata.json` and the code file into `.ck/queue/<id>/`, so later edits to the folder
+  don't change a queued job. It refuses folders outside the project (unless `--allow-outside`), a `code_file` that
+  points outside the folder, and an `--accelerator` that disagrees with the metadata.
+- When a run ends (complete, error or cancelled) its log and the outputs matching `[kernels] fetch` land in
+  `.ck/kernels/<owner>__<notebook>/v<N>/`, exactly as with `ck kernels`, and `[watch]` notifications go out.
+  `ck queue list` shows every job, its state and where its outputs went.
+- Everything is saved in `.ck/state.db`: stop the runner with Ctrl-C and start it again any time. A push that got
+  no clear answer is never repeated blindly; ck first looks on Kaggle for the new version.
+- `ck queue remove 2` takes a job off the queue. ck never cancels or deletes a run on Kaggle and never submits from
+  the queue. With `allow_submit = false` it doesn't push either.
 
 ### Running it on a timer (`ck service`)
 

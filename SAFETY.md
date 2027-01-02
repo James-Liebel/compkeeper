@@ -8,9 +8,13 @@ This page explains, in plain words, what `ck` can and cannot do to your Kaggle a
   your GPU/TPU quota, the competition's details, pages (rules, evaluation) and data file list, its sample submission,
   for code competitions the status and output file names of the notebook version you are about to submit, and for
   `ck kernels` your notebooks' list, status, logs and output files.
-- **Write (only one thing):** submit a file or a notebook version to the competition you named in `ck.toml`, and only
+- **Write (two things):** submit a file or a notebook version to the competition you named in `ck.toml`, and only
   when you (or your agent) pass `--yes` / `confirm=true`, and only if `allow_submit = true`. An agent can only send files
   that are inside your project folder and have the right file type, so keep private files out of that folder.
+  And, only while you run `ck queue run --yes` (and `allow_submit = true`), push a new version of a notebook you
+  queued with `ck queue add`: the copy of its `kernel-metadata.json` and code file that ck saved in `.ck/queue/`,
+  like `kaggle kernels push`. Agents can add to the queue, but no MCP tool pushes. A push is never retried blindly:
+  when Kaggle's answer is unclear, ck looks for the new version before pushing again.
 - **Optional, off by default:** if you put a `webhook` address in the `[watch]` table of `ck.toml`, `ck watch` posts a
   one-line result there (for example "Scored: 'lgbm v3' public 0.81"). Nothing else is sent. The address is never
   printed, logged or stored outside the settings file. The MCP tools never post.
@@ -29,7 +33,7 @@ This page explains, in plain words, what `ck` can and cannot do to your Kaggle a
 
 ## What ck cannot do
 
-It cannot delete anything, cancel or push a notebook run, change your profile, join competitions, publish notebooks,
+It cannot delete anything, cancel a notebook run, push a notebook you didn't queue, change your profile, join competitions, publish notebooks,
 or touch other competitions. It has no code for those. It never reads, stores or sends your API token: login belongs
 to the official `kaggle` package. It has no telemetry and makes no network calls except through that package, the
 optional webhook and the notebook output downloads above.
@@ -57,6 +61,7 @@ optional webhook and the notebook output downloads above.
 | Notebook re-runs | The same notebook version is the same submission unless you ask (`--again` / `again=true` / a `daily` line). All other guards still apply. | `test_notebook_rerun_needs_again`, `test_mcp_submit_again_reruns_a_notebook_but_other_guards_still_apply` |
 | Clean MCP stream | Anything the `kaggle` package prints goes to stderr, so it can't corrupt the MCP messages or `--json` output on stdout. kaggle also gets a stand-in stdin, so its `exit()` without a login can't close the MCP stream. A real stdio session is tested end to end. | `test_adapter_calls_never_write_to_stdout`, `test_no_login_gives_one_clear_message_and_nothing_on_stdout`, `test_kaggle_exit_without_login_does_not_close_stdin`, `test_quick_start_and_mcp_stdio_session_work_for_a_new_user` |
 | No secrets, one network door | Only `adapter.py` imports `kaggle` or touches the network. While every command runs, any attempt to open a Kaggle credentials file fails the test. | `test_only_the_adapter_imports_kaggle`, `test_ck_never_reads_credentials_while_running_every_command`, `test_ck_reads_only_its_own_environment_variables`, `test_no_network_libraries_outside_the_adapter` |
+| Push queue | `ck queue run` pushes only queued copies, only with `--yes` and `allow_submit = true`, one runner per folder. A "sessions full" refusal makes the job wait, not fail. An unclear push is settled by looking for the new version, never by pushing again at once. No cancel, delete or submit code. Folders outside the project, in `~/.kaggle`, or with a `code_file` outside the folder are refused. | `test_dry_run_pushes_nothing`, `test_refused_for_full_sessions_waits_and_learns_the_cap`, `test_unclear_push_is_settled_by_looking_not_by_pushing_again`, `test_only_one_runner_per_folder`, `test_read_only_project_never_pushes`, `test_folder_checks_refuse_outside_and_escaping_code_files`, `test_queue_never_cancels_deletes_or_submits` |
 | Kernels are read-only | `ck kernels` only reads status, logs and outputs; there is no cancel, delete or push code. Output downloads stay inside the run's folder and under the size cap. | `test_kernels_never_cancel_delete_or_push`, `test_a_run_goes_queued_running_complete_and_is_fetched_once` |
 | Secrets masked | In a notebook's log and its text outputs ck masks tokens and keys: Kaggle tokens (`KGAT_...`) and `kaggle.json` keys, Hugging Face, OpenAI, Anthropic, GitHub, AWS, Google, Slack and webhook URLs, Bearer authorization headers with tokens of 12 or more characters, and any `NAME_KEY`, `NAME_TOKEN`, `NAME_SECRET` or `NAME_PASSWORD` set to a value of 16 or more characters (like `KAGGLE_KEY=...` from `!env`), in what it saves, alerts and prints. | `test_failed_run_alert_has_the_reason_and_the_last_lines_with_secrets_masked`, `test_scan_reads_plain_text_and_json_lines_and_masks_many_kinds`, `test_env_style_keys_are_masked_and_raise_a_secret_alert`, `test_text_outputs_are_masked_too`, `test_bearer_headers_are_masked_and_reported`, `test_short_bearer_placeholders_do_not_raise_secret_alerts`, `test_multiline_key_is_reported_and_masked_in_saved_outputs`, `test_csv_text_outputs_are_also_scanned` |
 | Output paths stay put | An output name that would land outside the run's folder on Windows or POSIX (drive, colon, share, `..`, absolute, reserved name) is skipped. | `test_output_names_that_would_leave_the_run_folder_are_skipped` |
@@ -72,7 +77,8 @@ Re-running the same notebook version is a new submission (scores vary by host): 
 
 In the `.ck/` folder next to `ck.toml`: `state.db` (leaderboard snapshots, quota snapshots, an event log, submit keys,
 the competition facts `ck profile` is built from, notebook runs and the monitor's saved state), a cached copy of the
-sample submission's shape, `submit.lock` and `watch.lock`, fetched notebook logs and outputs in `kernels/`, and
+sample submission's shape, `submit.lock`, `watch.lock` and `queue.lock`, fetched notebook logs and outputs in
+`kernels/`, copies of queued notebooks in `queue/`, and
 `service.log` if you use `ck service`. Your user.toml is in your config folder (`ck config` shows where). Nothing is sent anywhere. Run `ck export` to copy it out, and delete
 the `.ck` folder to erase it. Add `.ck/` to `.gitignore` if your project is a git repo.
 
