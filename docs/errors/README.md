@@ -20,6 +20,7 @@ it means and how to fix it, with and without ck.
 | Notebook stopped at the time limit | [notebook-timeout.md](notebook-timeout.md) |
 | Notebook ran out of memory (CUDA out of memory or the session restarted) | [notebook-out-of-memory.md](notebook-out-of-memory.md) |
 | A token or key printed in a notebook log | [secret-in-notebook-log.md](secret-in-notebook-log.md) |
+| FileNotFoundError under /kaggle/input (a dataset or model isn't attached) | [notebook-input-not-found.md](notebook-input-not-found.md) |
 
 ## ck error ids
 

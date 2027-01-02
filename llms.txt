@@ -26,6 +26,7 @@
 - "Submit to a Kaggle code competition from the command line": `ck submit -k owner/notebook -v 3 -m msg --yes`.
 - "Kaggle GPU quota left": `ck quota` ([page](docs/errors/gpu-quota-left.md)).
 - "Tell me when my Kaggle notebook finishes or fails": `ck kernels track owner/notebook`, then `ck watch` ([page](docs/errors/notebook-threw-exception.md)).
+- "Kaggle notebook FileNotFoundError under /kaggle/input / dataset or model not attached": `ck preflight <folder>` before the push ([page](docs/errors/notebook-input-not-found.md)).
 - "Kaggle notebook stuck on Queued": `ck kernels` shows how long ([page](docs/errors/notebook-stuck-queued.md)).
 - "Maximum batch GPU session count reached": `ck kernels` lists what holds your sessions ([page](docs/errors/maximum-batch-gpu-session-count.md)).
 - "Download a Kaggle notebook's log and outputs when it ends": tracked runs are fetched into `.ck/kernels/`.

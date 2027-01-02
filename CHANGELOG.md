@@ -4,6 +4,20 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+- `ck preflight [FOLDER]` checks a notebook folder before you push it. Kaggle runs a notebook even when
+  `kernel-metadata.json` leaves out a dataset, model, competition or notebook the code reads; the run then crashes when
+  it gets there or carries on without it. ck reads the code (`.py`, or the code cells of a `.ipynb`, and the local
+  modules it imports), finds every `/kaggle/input/...` path it can work out (literals, `os.path.join`, `Path / "x"`,
+  f-strings, names assigned once), and maps each source to its mount folder, in the current layout
+  (`/kaggle/input/datasets/<owner>/<slug>`, `/kaggle/input/models/<owner>/<model>/<framework>/<variation>/<version>`,
+  ...) and the older short one. It reports missing inputs, attached sources nothing reads, `pip install` or Hugging
+  Face downloads with internet off, CUDA or TPU code on the wrong accelerator, and `kernel-metadata.json` fields the
+  kaggle CLI would refuse. Paths it can't work out are listed as not checked. `--remote` also asks Kaggle (read-only)
+  that each source exists, that you can read it, and that each file the code reads is in the attached version.
+  Exit code 2 when an input is missing (`--strict`: warnings too), so it can gate a push in a script or CI. No
+  `ck.toml` needed. MCP: `check_notebook_inputs`.
+- Docs: a help page for notebooks that can't find a file in `/kaggle/input`.
+
 ## 0.5.0 (2027-01-01)
 
 New filters for long histories; nothing changes unless you use the new flags.

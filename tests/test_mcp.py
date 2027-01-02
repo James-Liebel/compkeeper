@@ -133,7 +133,7 @@ def test_every_mcp_tool_matches_a_cli_command():
 
     tools = build_tools(Path("."), FakeAdapter())
     assert set(tools) == set(CLI_COMMAND) == set(HINTS)
-    assert set(CLI_COMMAND.values()) <= set(COMMANDS) | {"doctor"}  # ck doctor runs without a ck.toml too
+    assert set(CLI_COMMAND.values()) <= set(COMMANDS) | {"doctor", "preflight"}  # these two run without a ck.toml
 
 
 def test_mcp_watch_recap_and_picks_answer_like_the_cli(env):
@@ -253,7 +253,7 @@ def test_tool_names_follow_one_scheme(monkeypatch):
 def test_legacy_names_are_listed_only_with_the_env_var(monkeypatch, env):
     from compkeeper.mcp_server import CLI_COMMAND, LEGACY_NAMES
 
-    assert set(LEGACY_NAMES.values()) == set(CLI_COMMAND)
+    assert set(LEGACY_NAMES.values()) <= set(CLI_COMMAND)  # tools added after 0.3.0 have no old name
     monkeypatch.delenv("CK_MCP_LEGACY_NAMES", raising=False)
     assert not set(LEGACY_NAMES) & {t["name"] for t in _listed_tools()}
     monkeypatch.setenv("CK_MCP_LEGACY_NAMES", "0")

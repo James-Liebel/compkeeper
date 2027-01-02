@@ -36,6 +36,7 @@ TOOLS = {
     "get_accelerator_quota",
     "list_notebook_runs",
     "check_setup",
+    "check_notebook_inputs",
 }
 
 

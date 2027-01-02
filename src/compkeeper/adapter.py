@@ -158,6 +158,15 @@ class KernelOutput:
     files: list[OutputFile] = field(default_factory=list)
 
 
+@dataclass
+class InputFiles:
+    """The files in one source a notebook attaches (dataset, model, competition or notebook output)."""
+
+    status: str  # ok | missing (no such source, or you can't see it) | forbidden (you may not read it yet)
+    files: list[str] = field(default_factory=list)  # paths inside the source, as Kaggle lists them
+    truncated: bool = False  # Kaggle had more files than ck listed
+
+
 def accelerator_of(machine_shape: str | None, gpu: bool = False, tpu: bool = False) -> str:
     """gpu, tpu or cpu from a notebook's settings (machine_shape such as NvidiaTeslaT4 or TpuV5E8 wins)."""
     shape = (machine_shape or "").lower()
@@ -186,6 +195,7 @@ class Adapter(Protocol):
     def my_kernels(self, limit: int = 20) -> list[KernelInfo]: ...
     def kernel_output(self, ref: str, version: int) -> KernelOutput: ...
     def download(self, url: str, dest: Path, max_bytes: int) -> int: ...
+    def input_files(self, kind: str, ref: str) -> InputFiles: ...
 
 
 def _score(text) -> float | None:
@@ -495,6 +505,84 @@ class KaggleAdapter:
         """Save one output file from the link Kaggle gave. Stops (and removes the part) past max_bytes.
         Returns the bytes written, or -1 when the file was bigger than max_bytes."""
         return _download(url, dest, max_bytes)
+
+    def input_files(self, kind: str, ref: str, max_pages: int = 20) -> InputFiles:
+        """The files in one source of a notebook (kind: dataset, model, competition or notebook), for `ck preflight
+        --remote`. `ref` is written as in kernel-metadata.json. Read-only. A 404 is "missing", a 403 "forbidden"."""
+        try:
+            if kind == "competition":
+                return InputFiles("ok", self.data_files(ref))
+            if kind == "notebook":
+                parts = ref.split("/")
+                name = "/".join(parts[:2])
+                version = int(parts[2]) if len(parts) > 2 else 0
+                if not version:
+                    info = self.kernel_info(name)
+                    if info is None:
+                        return InputFiles("missing")
+                    version = info.version
+                out = self.kernel_output(name, version)
+                return InputFiles("ok", [f.name for f in out.files])
+            if kind == "dataset":
+                return self._dataset_files(ref, max_pages)
+            if kind == "model":
+                return self._model_files(ref, max_pages)
+        except AuthError as e:
+            if getattr(e, "status", None) == 403:
+                return InputFiles("forbidden")
+            raise
+        except ApiError as e:
+            if e.status == 404:
+                return InputFiles("missing")
+            if e.status == 403:
+                return InputFiles("forbidden")
+            raise
+        raise UsageError(f"Unknown source kind: {kind}", "Use dataset, model, competition or notebook.")
+
+    def _dataset_files(self, ref: str, max_pages: int) -> InputFiles:
+        from kagglesdk.datasets.types.dataset_api_service import ApiListDatasetFilesRequest
+
+        parts = ref.split("/")
+        names: list[str] = []
+        token = ""
+        for _ in range(max_pages):
+            req = ApiListDatasetFilesRequest()
+            req.owner_slug, req.dataset_slug = parts[0], parts[1]
+            req.dataset_version_number = int(parts[2]) if len(parts) > 2 else None
+            req.page_size = 200
+            req.page_token = token
+            resp = self._sdk(lambda k, req=req: k.datasets.dataset_api_client.list_dataset_files(req))
+            if resp.error_message:
+                return InputFiles("missing")
+            names += [f.name for f in (resp.dataset_files or []) if f is not None and f.name]
+            token = resp.next_page_token
+            if not token:
+                return InputFiles("ok", names)
+        return InputFiles("ok", names, truncated=True)
+
+    def _model_files(self, ref: str, max_pages: int) -> InputFiles:
+        from kagglesdk.models.types.model_api_service import ApiListModelInstanceVersionFilesRequest
+        from kagglesdk.models.types.model_enums import ModelFramework
+
+        owner, model, framework, variation, version = ref.split("/")
+        try:
+            fw = self._client().lookup_enum(ModelFramework, ModelFramework.MODEL_FRAMEWORK_API, framework)
+        except KeyError:
+            return InputFiles("missing")  # no such framework, so no such model variation
+        names: list[str] = []
+        token = ""
+        for _ in range(max_pages):
+            req = ApiListModelInstanceVersionFilesRequest()
+            req.owner_slug, req.model_slug, req.framework, req.instance_slug = owner, model, fw, variation
+            req.version_number = int(version)
+            req.page_size = 200
+            req.page_token = token
+            resp = self._sdk(lambda k, req=req: k.models.model_api_client.list_model_instance_version_files(req))
+            names += [f.name for f in (resp.files or []) if f is not None and f.name]
+            token = resp.next_page_token
+            if not token:
+                return InputFiles("ok", names)
+        return InputFiles("ok", names, truncated=True)
 
     def selected(self, slug: str) -> list[int]:
         """The submissions currently chosen for the final score (read-only; Kaggle has no API to choose them)."""
@@ -817,6 +905,8 @@ class FakeAdapter:
         self.mine: list[KernelInfo] = []  # what my_kernels lists
         self.calls: list[str] = []  # every read and write by name, so tests can count Kaggle calls
         self.downloaded: list[str] = []
+        # sources a notebook can attach: (kind, ref) -> InputFiles. Others are "missing", like an unknown slug.
+        self.inputs: dict[tuple[str, str], InputFiles] = {}
 
     @classmethod
     def from_fixture(cls, path) -> FakeAdapter:
@@ -1000,6 +1090,10 @@ class FakeAdapter:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
         return len(data)
+
+    def input_files(self, kind: str, ref: str) -> InputFiles:
+        self.calls.append("input_files")
+        return self.inputs.get((kind, ref), InputFiles("missing"))
 
 
 class OfflineAdapter:

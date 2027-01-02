@@ -14,6 +14,8 @@ compkeeper (`ck`) is a small Python CLI and library for running a Kaggle competi
 - After a submit fails with exit code 5, run `ck subs --sync` before trying again: Kaggle may have accepted it.
 - After a submit or a notebook push, `ck watch --state --json` (MCP `get_monitor_state`) says what changed and whether a
   submit or GPU run is OK now. It makes no Kaggle call while the saved state is fresh; pass `--since <cursor>`.
+- Before `kaggle kernels push -p <folder>`: `ck preflight <folder> --json` (MCP `check_notebook_inputs`). Status
+  `fail` means a `/kaggle/input` path the code reads isn't attached; fix it first, or the run goes without it.
 - Notebook runs: `ck kernels track owner/notebook`, then `ck kernels --json`. Logs land in `.ck/kernels/`. ck never
   cancels or deletes a run. `ck quota --json` before a GPU or TPU push.
 - Something not working: `ck doctor --json` lists each check with its fix.

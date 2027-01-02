@@ -125,6 +125,21 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("ref", nargs="?", help="owner/notebook, optionally /vN (track, untrack, fetch, history)")
     sp.add_argument("--no-check", action="store_true", help="list: show what ck saved, without asking Kaggle")
     sp.add_argument("--status", help="list: show only these statuses, e.g. queued,running")
+    sp = add(
+        "preflight",
+        "Before you push a notebook: check that every /kaggle/input path its code reads is attached in "
+        "kernel-metadata.json, and that its internet and GPU settings fit the code (sends nothing)",
+    )
+    sp.add_argument(
+        "folder", nargs="?", default=".", help="the notebook folder, with kernel-metadata.json (default: this folder)"
+    )
+    sp.add_argument(
+        "--remote",
+        action="store_true",
+        help="also ask Kaggle (read-only) that each source exists, that you can read it, and that the files the "
+        "code reads are in it",
+    )
+    sp.add_argument("--strict", action="store_true", help="exit 2 on warnings too, not only on missing inputs")
     sp = add("doctor", "Check the install, login, joined rules, settings, timer and clock; each with its fix")
     sp.add_argument("--save", action="store_true", help="create user.toml from the template if it doesn't exist")
     sp = add("service", "Run ck watch --once on a timer with your system's scheduler (user scope; plan first)")
@@ -236,6 +251,8 @@ def run(args, adapter=None) -> int:
         return _init(args, adapter)
     if cmd == "doctor":
         return _doctor(args, adapter)
+    if cmd == "preflight":
+        return _preflight(args, adapter)
 
     name = f"{cmd} {args.action}" if cmd in ("lb", "service") else cmd
     if cmd == "kernels" and args.action != "list":
@@ -276,6 +293,33 @@ def _doctor(args, adapter) -> int:
     d = doctor.run(ctx, args.save)
     _out(args, "doctor", d, render.doctor(d, ctx.cfg.display_tz if ctx else "UTC"))
     return 1 if d["status"] == "fail" else EXIT_OK
+
+
+def preflight_adapter(root: Path, adapter=None):
+    """The adapter `ck preflight --remote` asks. None in a demo folder, where nothing reaches Kaggle."""
+    if adapter is not None:
+        return adapter
+    if os.environ.get("CK_OFFLINE") == "1":
+        return OfflineAdapter()
+    try:
+        if load(root).demo:
+            return None
+    except CkError:
+        pass  # no ck.toml needed: a notebook folder can be anywhere
+    return KaggleAdapter()
+
+
+def _preflight(args, adapter) -> int:
+    """`ck preflight`: needs no ck.toml. Exit 0 when nothing is missing, 2 when an input is (or, with --strict,
+    on warnings too), so a script can run it before `kaggle kernels push`."""
+    from . import preflight
+
+    remote = preflight_adapter(Path(args.dir), adapter) if args.remote else None
+    d = preflight.run(Path(args.folder), remote, remote=args.remote)
+    _out(args, "preflight", d, render.preflight(d, "UTC"))
+    if d["status"] == "fail" or (args.strict and d["status"] == "warn"):
+        return UsageError.exit_code
+    return EXIT_OK
 
 
 def _flags(args) -> dict:

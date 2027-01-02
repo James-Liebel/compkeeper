@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from .timeutil import countdown, human_delta, parse_iso, show
 
 
@@ -580,4 +582,55 @@ def doctor(d: dict, tz: str) -> str:
             lines.append(f"      fix: {c['fix']}")
     summary = {"ok": "All good.", "warn": "Works, with the warnings above.", "fail": "Fix the FAIL lines first."}
     lines.append(summary[d["status"]])
+    return "\n".join(lines)
+
+
+def preflight(d: dict, tz: str) -> str:
+    """`ck preflight`: the notebook, its sources and what reads them, then each finding with its fix."""
+    s = d["settings"]
+    lines = []
+    if s:
+        internet = "on" if s["internet"] else "off"
+        if not s["internet_set"]:
+            internet += " (not set: the kaggle CLI sends true)"
+        shape = f" {s['machine_shape']}" if s["machine_shape"] else ""
+        code = Path(d["code_file"]).name if d["code_file"] else "no code file"
+        read = f", read {len(d['scanned'])} files" if len(d["scanned"]) > 1 else ""
+        kind = f"{s['kernel_type']}, {s['accelerator']}{shape}, internet {internet}"
+        lines.append(f"{Path(d['folder']).name}: {code} ({kind}){read}")
+    if d["sources"]:
+        lines.append("Sources in kernel-metadata.json:")
+        for src in d["sources"]:
+            if src["used"]:
+                use = f"{src['paths']} path{'s' if src['paths'] != 1 else ''}" if src["paths"] else src["used_via"]
+            else:
+                use = "maybe (path not worked out)" if src["maybe_used"] else "not read"
+            remote = f"  [{src['remote']}]" if src["remote"] else ""
+            lines.append(f"  {src['kind']:<12} {src['ref']:<44} {use}{remote}")
+    elif s:
+        lines.append("Sources in kernel-metadata.json: none")
+    if d["paths"]:
+        n = {k: sum(1 for p in d["paths"] if p["status"] == k) for k in ("ok", "missing", "dynamic")}
+        lines.append(
+            f"/kaggle/input paths in the code: {n['ok']} attached, {n['missing']} missing, {n['dynamic']} not checked"
+        )
+    mark = {"fail": "FAIL", "warn": "warn", "note": "note"}
+    for f in d["findings"]:
+        where = f" ({f['where']})" if f["where"] else ""
+        lines.append(f"{mark[f['status']]}  {f['check']}{where}: {f['detail']}")
+        if f["fix"] and f["status"] != "note":
+            lines.append(f"      fix: {f['fix']}")
+    if d["remote"].get("asked"):
+        lines.append("Kaggle was asked (read-only) about each source and file.")
+    c = d["counts"]
+    if d["status"] == "fail":
+        text = f"{c['fail']} problem{'s' if c['fail'] != 1 else ''} to fix before you push."
+        gaps = sum(1 for f in d["findings"] if f["check"] == "missing input")
+        if gaps:
+            text += f" Kaggle would run it anyway, without the missing input{'s' if gaps != 1 else ''}."
+        lines.append(text)
+    elif d["status"] == "warn":
+        lines.append(f"No missing inputs. {c['warn']} warning{'s' if c['warn'] != 1 else ''} above.")
+    else:
+        lines.append("OK: every input path ck could work out is attached.")
     return "\n".join(lines)

@@ -35,6 +35,7 @@ compkeeper is about 4,500 lines of plain Python. There are three front ends (the
 | `scan.py` | Pure functions over a notebook log: decode Kaggle's JSON lines, find error lines, find and mask secrets. |
 | `service.py` | `ck service`: the Task Scheduler XML, launchd plist or systemd units for `ck watch --once`. The runner is injectable so tests never touch a real scheduler. |
 | `doctor.py` | `ck doctor`: setup checks, each with a status and a fix. |
+| `preflight.py` | `ck preflight`: reads a notebook folder's code with `ast` (no running), finds the `/kaggle/input` paths, maps each `kernel-metadata.json` source to its mount folder (`mounts()`) and reports what's missing. Local only; `--remote` lists source files through `adapter.input_files`. Needs no ck.toml. |
 | `render.py` | Turns result dicts into the text people read. `--json` skips it and prints the dict. |
 | `errors.py` | `CkError` and its kinds. Each maps to an exit code and carries a `fix` and a stable `id` from `IDS` (a test checks every id used is listed). |
 | `timeutil.py` | Everything is stored in UTC; display zones are applied only when printing. |

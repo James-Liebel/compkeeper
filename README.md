@@ -18,14 +18,18 @@ uvx compkeeper demo    # try it on invented data: no install, no Kaggle account,
 ![ck demo: status, leaderboard history and a guarded submit on invented data](https://raw.githubusercontent.com/James-Liebel/compkeeper/main/docs/demo.gif)
 
 compkeeper is a small open-source command-line tool, Python library and MCP server that works with Kaggle. It does
-three main things.
+four main things.
 
 1. Guarded submits for you and your agent (`ck submit`, `ck fill`, MCP). It can't go over the daily limit or the
    slots you reserve, it never sends the same thing twice, it checks your file (or your notebook's run) first, only
    one ck can submit at a time, it logs every submit, and it only shows a plan until you say `--yes`.
-2. The leaderboard history Kaggle doesn't keep (`ck lb snap`, `ck lb history`). Your rank and score over time, and
+2. A check before you push a notebook (`ck preflight`). Kaggle runs a notebook even when `kernel-metadata.json`
+   leaves out a dataset, model or competition the code reads, and the run crashes hours in or quietly does without
+   it. ck finds every `/kaggle/input/...` path in the code and tells you which one no attached source mounts, before
+   you spend the GPU time. It also catches `pip install` with internet off and CUDA code without a GPU.
+3. The leaderboard history Kaggle doesn't keep (`ck lb snap`, `ck lb history`). Your rank and score over time, and
    the gap to #1 and #10.
-3. Watching everything else while you work: `ck watch` follows your scores, your notebook runs (and fetches their
+4. Watching everything else while you work: `ck watch` follows your scores, your notebook runs (and fetches their
    logs and outputs when they end), your GPU/TPU quota and the deadlines, and tells you in the terminal, on the
    desktop or in a Discord/Slack webhook. `ck service` runs it on a timer. `ck recap` puts the day on one screen and
    `ck picks` suggests your final picks near the deadline.
@@ -106,6 +110,54 @@ Next: ck init <your-competition>
 
 If compkeeper saved you a wasted submission, a [star](https://github.com/James-Liebel/compkeeper) helps other Kagglers find it.
 
+## Before you push a notebook (`ck preflight`)
+
+A notebook reads `/kaggle/input/...`, but Kaggle only mounts what `kernel-metadata.json` lists. Leave one source out
+(or attach version 3 of a model while the code reads version 4) and Kaggle still runs the notebook: it crashes when it
+gets to that path, or code with a fallback carries on without it and scores badly. Kaggle gives no warning.
+`ck preflight` checks before you push:
+
+```text
+$ ck preflight infer
+infer: infer.py (script, gpu NvidiaTeslaT4, internet off)
+Sources in kernel-metadata.json:
+  competition  example-comp                                 2 paths
+  dataset      alice/example-features                       1 path
+  dataset      alice/old-folds                              not read
+  model        alice/example-encoder/pytorch/large/3        not read
+/kaggle/input paths in the code: 3 attached, 2 missing, 0 not checked
+FAIL  missing input (infer.py:9, infer.py:12): /kaggle/input/models/alice/example-encoder/pytorch/large/4 (and 1 more path under it) is read, but no attached source mounts it. Attached: alice/example-encoder/pytorch/large/3, a different version.
+      fix: Add "alice/example-encoder/pytorch/large/4" to model_sources in kernel-metadata.json.
+warn  unused source: dataset alice/old-folds is attached but no path in the code reads it (it mounts at /kaggle/input/datasets/alice/old-folds).
+      fix: Remove it from dataset_sources, or check the path the code uses.
+...
+warn  internet (infer.py:7): `pip install peft` needs the internet, but enable_internet is false: it fails and the run goes on without it.
+      fix: Attach the wheels as a dataset and use pip install --no-index --find-links /kaggle/input/..., or set enable_internet true.
+1 problem to fix before you push. Kaggle would run it anyway, without the missing input.
+```
+
+- **What it reads.** The code file (`.py`, or the code cells of a `.ipynb`, including `!pip` and `%%bash` lines) and
+  the local `.py` modules it imports. It follows literal paths, `os.path.join(...)`, `Path(...) / "x"`, f-strings and
+  `+`, and names assigned once (`MODEL_DIR = os.path.join(INPUT, "enc")`). A path it can't work out without running the
+  code (`f"/kaggle/input/{name}"`) is listed as not checked; ck never guesses.
+- **How sources map to folders.** `competition_sources: ["titanic"]` mounts at `/kaggle/input/competitions/titanic`,
+  `dataset_sources: ["alice/data"]` at `/kaggle/input/datasets/alice/data`, `model_sources:
+  ["alice/enc/pytorch/base/2"]` at `/kaggle/input/models/alice/enc/pytorch/base/2` and `kernel_sources:
+  ["alice/nb"]` at `/kaggle/input/notebooks/alice/nb`. Older notebooks use the short folders (`/kaggle/input/titanic`,
+  `/kaggle/input/data`, `/kaggle/input/enc/pytorch/base/2`, `/kaggle/input/nb`); ck accepts both.
+- **What it reports.** Missing inputs (a fail), attached sources nothing reads, `pip install`, `git clone` or
+  Hugging Face downloads with `enable_internet` false (when it isn't set, the kaggle CLI sends true), CUDA or TPU code
+  on the wrong accelerator, and the `kernel-metadata.json` fields the kaggle CLI needs (id, title, code_file,
+  language, kernel_type, source names).
+- **`--remote`** also asks Kaggle (read-only) that each source exists and that you can read it (for a competition:
+  that you joined and accepted the rules), and lists the files of the attached version to check that each exact file
+  the code reads is there. Without a Kaggle login the local checks still run and it says why the remote part was
+  skipped.
+- **In scripts and CI.** Exit code 0 when nothing is missing, 2 when an input is missing or the push would be refused
+  (`--strict`: warnings too). `--json` gives every path, source and finding. For example:
+  `ck preflight infer && kaggle kernels push -p infer`. No `ck.toml` is needed; agents get the same check as the MCP
+  tool `check_notebook_inputs`.
+
 ## Is it safe?
 
 Read [SAFETY.md](SAFETY.md) for the plain-language version. In short:
@@ -120,7 +172,7 @@ Read [SAFETY.md](SAFETY.md) for the plain-language version. In short:
   submit at a time, and every submit is logged in `.ck/state.db`.
 - You stay in control: `reserve = N` keeps N slots free for you; `allow_submit = false` makes ck read-only. ck
   never cancels, deletes or pushes a notebook, and `ck service` only shows its plan until you add `--yes`.
-- It is small and readable: about 7,500 lines of Python, standard library plus the `kaggle` and `mcp` packages (`pip install compkeeper` includes the MCP server).
+- It is small and readable: about 9,000 lines of Python, standard library plus the `kaggle` and `mcp` packages (`pip install compkeeper` includes the MCP server).
 - Releases are built by GitHub Actions and published with PyPI Trusted Publishing and build provenance.
 
 ## Use with Claude Code, Claude Desktop, Codex, Cursor or VS Code
@@ -244,6 +296,7 @@ Tools, and the `ck` command each one matches:
 | `get_leaderboard_history` | `ck lb history` | Rank, score and gap over time |
 | `suggest_final_picks` | `ck picks` | Suggested final picks and how to select them |
 | `check_setup` | `ck doctor` | Each setup check with its fix |
+| `check_notebook_inputs` | `ck preflight` | Before a push: every `/kaggle/input` path the code reads is attached |
 
 `submit_predictions` returns a plan unless the agent passes `confirm=true`; then it submits on its own, with the same
 guards as the CLI. It is the only tool that changes anything on Kaggle. `fetch_submission_results` checks once and
@@ -307,6 +360,7 @@ usually haven't joined the competition or accepted its rules yet: do that on the
 | `ck watch [--once\|--forever\|--state]` | follows scores, notebook runs, quota and deadlines; `--state` prints the saved state | no |
 | `ck kernels [track\|untrack\|fetch\|history]` | your notebook runs; logs and outputs fetched when they end | no |
 | `ck quota` | GPU and TPU hours left this week, after running sessions and your reserve | no |
+| `ck preflight [FOLDER] [--remote] [--strict]` | before a push: every `/kaggle/input` path the notebook reads is attached in kernel-metadata.json; internet and GPU settings fit the code. Exit 2 when an input is missing | no |
 | `ck service install\|uninstall\|status [--yes]` | runs `ck watch --once` on a timer (user scope) | no |
 | `ck doctor [--save]` | checks the install, login, joined rules, settings and timer | no |
 | `ck config` | every setting, its value and where it came from | no |

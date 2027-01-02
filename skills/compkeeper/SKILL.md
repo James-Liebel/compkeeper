@@ -34,7 +34,9 @@ If `ck` isn't on PATH (Windows Application Control blocks it sometimes), use `py
 4. After a submit or a notebook push: `ck watch --state --json` (MCP: `get_monitor_state`). It answers from saved state
    without calling Kaggle while fresh. Pass `--since <cursor>` from the last answer to get only new alerts.
    `allowed_now` says whether a submit or a GPU/TPU run is OK right now and why not.
-5. Notebook runs: `ck kernels track owner/notebook` after you push a version, then `ck kernels --json`. When a run
+5. Before `kaggle kernels push -p <folder>`: `ck preflight <folder> --json`. Status `fail` means a `/kaggle/input`
+   path the code reads isn't in kernel-metadata.json, so the run would go without it: add the source first.
+   Notebook runs: `ck kernels track owner/notebook` after you push a version, then `ck kernels --json`. When a run
    ends ck saves its log (secrets masked) and outputs under `.ck/kernels/`. ck never cancels or deletes a run.
 6. `ck quota --json` before a GPU or TPU push: hours left after running sessions and the person's reserve.
 7. `ck lb snap` daily, then `ck lb history --top 10 --json`: rank, score and gap over time.
@@ -49,7 +51,7 @@ Re-running the same notebook version is a new submission: use `--again` / `again
 `get_monitor_state`, `get_daily_recap`, `get_submission_budget`, `get_competition_profile`, `list_submissions`,
 `fetch_submission_results`, `list_notebook_runs`, `get_accelerator_quota`, `suggest_final_picks`,
 `save_leaderboard_snapshot`, `get_leaderboard_history`, `check_submission_file`, `preview_fill_queue`,
-`submit_predictions`, `list_submit_attempts`, `check_setup`. Call `submit_predictions` without `confirm` to get the
+`submit_predictions`, `list_submit_attempts`, `check_setup`, `check_notebook_inputs`. Call `submit_predictions` without `confirm` to get the
 plan; call it again with `confirm=true` to send. Pass `by` with your agent name. In Claude Code, `ck mcp` without `--dir` uses the
 project folder.
 

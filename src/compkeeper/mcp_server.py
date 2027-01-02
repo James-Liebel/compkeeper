@@ -59,6 +59,7 @@ CLI_COMMAND = {
     "get_accelerator_quota": "quota",
     "list_notebook_runs": "kernels",
     "check_setup": "doctor",
+    "check_notebook_inputs": "preflight",
 }
 
 # The names up to 0.3.0. Listed only when CK_MCP_LEGACY_NAMES=1, so old agent prompts keep working.
@@ -103,6 +104,7 @@ HINTS = {
     "get_accelerator_quota": ("GPU and TPU hours left", True, True),
     "list_notebook_runs": ("Notebook runs: status, logs, outputs", False, True),
     "check_setup": ("Check the setup", True, True),
+    "check_notebook_inputs": ("Check a notebook's inputs before a push", True, True),
 }
 DESTRUCTIVE = {"submit_predictions"}
 NOT_IDEMPOTENT = {
@@ -532,6 +534,55 @@ def build_tools(root: Path, adapter=None) -> dict:
             if ctx is not None:
                 ctx.store.close()
 
+    def check_notebook_inputs(
+        folder: Annotated[
+            str,
+            Field(
+                description="The notebook folder that holds kernel-metadata.json (the folder you would pass to "
+                "`kaggle kernels push -p`), relative to the project folder. It must be inside the project folder."
+            ),
+        ] = ".",
+        remote: Annotated[
+            bool,
+            Field(
+                description="true: also ask Kaggle (read-only) that each attached source exists, that you can read "
+                "it, and that the exact files the code reads are in it. false (default): local files only."
+            ),
+        ] = False,
+    ) -> dict:
+        """Before pushing a notebook, check that every /kaggle/input path its code reads is attached in
+        kernel-metadata.json. Kaggle runs a notebook even when a dataset, model, competition or notebook source is
+        missing, and the run then falls back or crashes hours in. Reads local files; sends nothing.
+
+        Use it before every `kaggle kernels push`, and after you change the sources or the paths in the code. It
+        reads the code file (.py, or the code cells of a .ipynb) and the local modules it imports, finds literal
+        paths, os.path.join and f-strings with literal parts, and reports what it can't work out as not checked.
+        It also flags pip installs or Hugging Face downloads with internet off, CUDA code without a GPU, and
+        kernel-metadata.json fields the kaggle CLI would refuse.
+        Fields: status (ok, warn, fail; fail means an input is missing), findings (each: check, status, detail,
+        fix, where), sources (kind, ref, mount, paths, used), paths (path, status, source, where), settings.
+        Do the fix lines before pushing; a fail means the run would miss an input.
+        {RETURNS}
+        Example: check_notebook_inputs(folder="infer") -> {"status": "fail", "findings": [{"check": "missing input",
+        "detail": "/kaggle/input/models/alice/enc/pytorch/base/3/model.pt is read, but no attached source ..."}]}"""
+        from . import preflight
+        from .cli import preflight_adapter
+
+        base = find_root(root.resolve()) or root.resolve()
+        path = (base / folder).resolve()
+        if path != base and base not in path.parents:
+            error = UsageError(
+                f"{folder} is outside the project folder {base}.",
+                "Pass a notebook folder inside the project folder.",
+            ).to_dict()
+            return {"schema": SCHEMA, "ok": False, "command": "preflight", "error": error}
+        try:
+            remote_adapter = preflight_adapter(base, adapter) if remote else None
+            d = preflight.run(path, remote_adapter, remote=remote)
+        except CkError as e:
+            return {"schema": SCHEMA, "ok": False, "command": "preflight", "error": e.to_dict()}
+        return {"schema": SCHEMA, "command": "preflight", **d}
+
     tools = (
         get_submission_budget,
         get_competition_profile,
@@ -549,6 +600,7 @@ def build_tools(root: Path, adapter=None) -> dict:
         get_accelerator_quota,
         list_notebook_runs,
         check_setup,
+        check_notebook_inputs,
     )
     for fn in tools:
         fn.__doc__ = inspect.cleandoc(fn.__doc__).replace("{RETURNS}", RETURNS)

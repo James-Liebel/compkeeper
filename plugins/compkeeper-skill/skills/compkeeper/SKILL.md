@@ -34,7 +34,9 @@ If `ck` isn't on PATH (Windows Application Control blocks it sometimes), use `py
 4. After a submit or a notebook push: `ck watch --state --json`. It answers from saved state
    without calling Kaggle while fresh. Pass `--since <cursor>` from the last answer to get only new alerts.
    `allowed_now` says whether a submit or a GPU/TPU run is OK right now and why not.
-5. Notebook runs: `ck kernels track owner/notebook` after you push a version, then `ck kernels --json`. When a run
+5. Before `kaggle kernels push -p <folder>`: `ck preflight <folder> --json`. Status `fail` means a `/kaggle/input`
+   path the code reads isn't in kernel-metadata.json, so the run would go without it: add the source first.
+   Notebook runs: `ck kernels track owner/notebook` after you push a version, then `ck kernels --json`. When a run
    ends ck saves its log (secrets masked) and outputs under `.ck/kernels/`. ck never cancels or deletes a run.
 6. `ck quota --json` before a GPU or TPU push: hours left after running sessions and the person's reserve.
 7. `ck lb snap` daily, then `ck lb history --top 10 --json`: rank, score and gap over time.
