@@ -4,6 +4,10 @@ All notable changes. Versions follow SemVer. Store changes always ship a migrati
 
 ## Unreleased
 
+## 0.6.0 (2027-01-02)
+
+A push queue for notebooks: stop waiting for a free GPU/TPU session to push the next one by hand.
+
 - New `ck queue`: a local push queue for notebooks. `ck queue add <folder> [--priority N] [--accelerator gpu|tpu|none]`
   copies a notebook folder's `kernel-metadata.json` and code file into the queue; `ck queue run --yes` pushes the
   next job whenever its accelerator has a free batch session (`--max-gpu`, `--max-tpu`, else the cap from Kaggle's

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "compkeeper"
-version = "0.5.0"
+version = "0.6.0"
 description = "Let your AI agent run your Kaggle competition without burning your submissions: guarded submits, leaderboard history, MCP server."
 readme = "README.md"
 requires-python = ">=3.11"
