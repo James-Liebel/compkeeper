@@ -304,6 +304,7 @@ usually haven't joined the competition or accepted its rules yet: do that on the
 | `ck lb snap` / `ck lb history [--top N]` | save / show leaderboard history | no |
 | [`ck status`](docs/reading-ck-status.md) | slots used and left, reset countdown, pending scores, GPU/TPU quota | no |
 | `ck profile [--refresh]` | the competition's rules as ck sees them, where each came from, how to correct one | no |
+| [Team usage](docs/teams.md) | team submission limits and submitter history | no |
 | `ck watch [--once\|--forever\|--state]` | follows scores, notebook runs, quota and deadlines; `--state` prints the saved state | no |
 | `ck kernels [track\|untrack\|fetch\|history]` | your notebook runs; logs and outputs fetched when they end | no |
 | `ck quota` | GPU and TPU hours left this week, after running sessions and your reserve | no |
